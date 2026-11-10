@@ -1,0 +1,10 @@
+# contains personal mysql workbench credentials
+.env
+
+# personal python virtual environment
+.venv/
+venv/
+__pycache__
+
+# personal vscode settings
+.vscode/

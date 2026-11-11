@@ -1,15 +1,26 @@
-from flask import Blueprint
+from flask import Blueprint, jsonify, request
+from db import get_db_connection
 
 course_bp = Blueprint('courses', __name__)
 
-# TO-DO
-
-# Fetch all available courses
+# TODO: Fetch all available courses
+@course_bp.route('/', methods=['GET'])
+def get_all_courses():
+    # 1. Connect to MySQL server using get_db_connection()
+    # 2. Execute SQL query
+    # 3. Close database connection
+    return jsonify([]) # 4. Return JSON response
 
 # Fetch details for a specific course by ID
+@course_bp.route('/<int:course_id>', methods=['GET'])
+def get_course_by_id(course_id):
+    # 1. Connect to MySQL server using get_db_connection()
+    # 2. Execute SQL query
+    # 3. Close database connection
+    return jsonify({}) # 4. Return JSON response
 
-# Create/Add a new course
+# TODO: Create/Add a new course
 
-# Update course information
+# TODO: Update course information
 
-# Remove a course
+# TODO: Remove a course

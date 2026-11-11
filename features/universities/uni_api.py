@@ -1,15 +1,26 @@
-from flask import Blueprint
+from flask import Blueprint, jsonify, request
+from db import get_db_connection
 
 uni_bp = Blueprint('universities', __name__)
 
-# TO-DO and what method to use:
+# TODO: Fetch all partner universities
+@uni_bp.route('/',methods=['GET'])
+def get_all_universities():
+    # 1. Connect to MySQL server using get_db_connection()
+    # 2. Execute SQL query
+    # 3. Close database connection
+    return jsonify([]) # 4. Return JSON response
 
-# Fetch all partner universities
+# TODO: Get details for a specific university by ID
+@uni_bp.route('/<int:university_id>', methods=['GET'])
+def get_university_by_id(university_id):
+    # 1. Connect to MySQL server using get_db_connection()
+    # 2. Execute SQL query
+    # 3. Close database connection
+    return jsonify({}) # 4. Return JSON response
 
-# Get details for a specific university by ID
+# TODO: Add a new university partner 
 
-# Add a new university partner
+# TODO: Update university details by ID
 
-# Update university details
-
-# Remove a university partner
+# TODO: Remove a university partner by ID

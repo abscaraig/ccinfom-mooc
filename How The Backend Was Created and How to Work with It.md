@@ -52,6 +52,8 @@ Now that `config.py` had our credentials ready, **`db.py`** was created next so 
 
 `db.py` imports `Config` and defines one helper function called `get_db_connection()`. Whenever any teammate needs to read, insert, update, or delete records in MySQL, they simply call `get_db_connection()` to open a live connection to the database.
 
+Without `db.py`, every time we need to send a query to MySQL, the code would be hardcoded like `conn = mysql.connector.connect(MYSQL_HOST='localhost', MYSQL_USER='root', MYSQL_PASSWORD='my_password', MYSQL_DB='mooc', MYSQL_PORT='3306', SECRET_KEY='secret-key')`.  Furthermore, without `.env` and `python-dotenv`, we would each need to rewrite our credentials every time someone else pushes to the repo with their credentials.
+
 ---
 
 ## 5. Next Came `app.py` (The Central Web Server & Blueprints)

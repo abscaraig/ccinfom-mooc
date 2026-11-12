@@ -157,3 +157,6 @@ def get_course_by_id(course_id):
 2. **Always run `conn.commit()` when changing data:** `SELECT` queries only read data, so they don't need a commit. For `INSERT`, `UPDATE`, or `DELETE`, you must call `conn.commit()` or MySQL will discard your changes.
 3. **Match URL variable names:** If a route says `/<int:uni_id>`, the function parameter directly below it must also be named `uni_id` (`def get_university_by_id(uni_id):`), otherwise Flask will throw a `TypeError`.
 4. **Stay in your own feature folder:** Only edit your assigned file inside `features/<module>/` so we never run into Git merge conflicts.
+
+## MySQL Python Connector Documentation Link
+https://dev.mysql.com/doc/connector-python/en/

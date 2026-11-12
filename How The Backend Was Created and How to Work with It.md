@@ -15,7 +15,7 @@ Everything started with the database itself. Before writing a single line of Pyt
 Once the database existed, we needed a way for Python to talk to it—and a safe place to store our local MySQL passwords:
 
 * **`requirements.txt` was created** so everyone on the team installs the exact same Python libraries (`Flask` for the web server, `mysql-connector-python` to connect to MySQL, and `python-dotenv` to load secret variables) using `pip install -r requirements.txt`.
-* **The `.env` file came next.** To connect to our local MySQL servers and query with the local copy of our database, `mysql-connector-python` requires logging in using our credentials. And since each of us might have a different MySQL username, password, or port on our own laptops, we put those credentials inside a local `.env` file. Because `.env` is listed in `.gitignore`, Git ignores it completely so that your personal database password never gets uploaded to GitHub. Finally, `python-dotenv` allows us to use `.env` to load our credentials as usable values for `mysql-connector-python` methods.
+* **The `.env` file came next.** To connect to our local MySQL servers and query with the local copy of our database, `mysql-connector-python` requires logging in using our credentials. And since each of us might have a different MySQL username, password, or port on our own laptops, we put those credentials inside a local `.env` file. This `.env` should be listed in `.gitignore` so that Git ignores it i.e. your personal database password never gets uploaded to GitHub. Finally, `python-dotenv` allows us to use `.env` to load our credentials as usable values for `mysql-connector-python` methods.
 
 ---
 

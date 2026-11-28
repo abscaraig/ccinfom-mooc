@@ -63,7 +63,7 @@ CREATE TABLE `course` (
   `course_id` INT NOT NULL AUTO_INCREMENT,
   `university_id` VARCHAR(6) NOT NULL,
   `course_title` varchar(100) NOT NULL,
-  `field_of_study` varchar(20) NOT NULL,
+  `field_of_study` varchar(50) NOT NULL,
   `date_published` DATE NOT NULL,
   `date_last_updated` DATETIME NOT NULL,
   PRIMARY KEY (`course_id`),
@@ -87,14 +87,14 @@ UNLOCK TABLES;
 CREATE TABLE `enrollment` (
   `enrollment_id` int(3) NOT NULL,
   `user_id` int(3) NOT NULL,
-  `course_id` int(3) NOT NULL,
+  `course_id` INT NOT NULL,
   `date_enrolled` DATE NOT NULL,
   `completion_status` ENUM('Completed','In Progress', 'Dropped'),
   `date_last_active` DATE NOT NULL,
   `date_complete` DATE,
   PRIMARY KEY (`enrollment_id`),
   FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`),
-  FOREIGN KEY (`course_id`) REFERENCES `course` (`course_id`)
+  FOREIGN KEY (`course_id`) REFERENCES `course` (`course_id`) ON DELETE CASCADE
  ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
  
 --

@@ -60,7 +60,7 @@ UNLOCK TABLES;
 --
 
 CREATE TABLE `course` (
-  `course_id` int(3) NOT NULL,
+  `course_id` INT NOT NULL AUTO_INCREMENT,
   `university_id` VARCHAR(6) NOT NULL,
   `course_title` varchar(100) NOT NULL,
   `field_of_study` varchar(20) NOT NULL,

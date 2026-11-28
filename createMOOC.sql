@@ -76,8 +76,8 @@ CREATE TABLE `course` (
 
 LOCK TABLES `course` WRITE;
 INSERT INTO `course` VALUES 
-(001, 'DLSU', 'CCINFOM','Information Management','Computer Science','2026-04-14','2026-09-01 23:09:00'),
-(002,'ADMU', 'ISFINMA','Financial Accounting','Accounting','2025-03-27','2026-02-18 15:46:00');
+(001, 'DLSU', 'Information Management','Computer Science','2026-04-14','2026-09-01 23:09:00'),
+(002,'ADMU', 'Financial Accounting','Accounting','2025-03-27','2026-02-18 15:46:00');
 UNLOCK TABLES;
 
 --

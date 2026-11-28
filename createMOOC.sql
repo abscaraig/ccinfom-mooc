@@ -1,12 +1,18 @@
 CREATE DATABASE  IF NOT EXISTS `mooc`;
 USE `mooc`;
 
+-- dropping child tables to prevent foreign key constraint error on re-run
+DROP TABLE IF EXISTS `enrollment`;
+DROP TABLE IF EXISTS `course`;
+DROP TABLE IF EXISTS `university`;
+DROP TABLE IF EXISTS `user`;
+
+SET character_set_client = utf8mb4 ;
+
 --
 -- Table structure for table `user`
 --
 
-DROP TABLE IF EXISTS `user`;
- SET character_set_client = utf8mb4 ;
 CREATE TABLE `user` (
   `user_id` int(3) NOT NULL,
   `first_name` varchar(20) NOT NULL,
@@ -28,35 +34,9 @@ INSERT INTO `user` VALUES
 UNLOCK TABLES;
 
 --
--- Table structure for table `course`
---
-
-DROP TABLE IF EXISTS `course`;
- SET character_set_client = utf8mb4 ;
-CREATE TABLE `course` (
-  `course_id` int(3) NOT NULL,
-  `field_of_study` varchar(20) NOT NULL,
-  `date_published` DATE NOT NULL,
-  `date_last_updated` DATETIME NOT NULL,
-  PRIMARY KEY (`course_id`)
- ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
- 
---
--- Dumping data for table `course`
---
-
-LOCK TABLES `course` WRITE;
-INSERT INTO `course` VALUES 
-(001,'CCINFOM','2026-04-14','2026-09-01 23:09:00'),
-(002,'ISFINMA','2025-03-27','2026-02-18 15:46:00');
-UNLOCK TABLES;
-
---
 -- Table structure for table `university`
 --
 
-DROP TABLE IF EXISTS `university`;
- SET character_set_client = utf8mb4 ;
 CREATE TABLE `university` (
   `university_id` VARCHAR(6) NOT NULL,
   `university_name` varchar(50) NOT NULL,
@@ -76,11 +56,34 @@ INSERT INTO `university` VALUES
 UNLOCK TABLES;
 
 --
+-- Table structure for table `course`
+--
+
+CREATE TABLE `course` (
+  `course_id` int(3) NOT NULL,
+  `university_id` VARCHAR(6) NOT NULL,
+  `course_title` varchar(100) NOT NULL,
+  `field_of_study` varchar(20) NOT NULL,
+  `date_published` DATE NOT NULL,
+  `date_last_updated` DATETIME NOT NULL,
+  PRIMARY KEY (`course_id`),
+  FOREIGN KEY (`university_id`) REFERENCES `university` (`university_id`)
+ ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+ 
+--
+-- Dumping data for table `course`
+--
+
+LOCK TABLES `course` WRITE;
+INSERT INTO `course` VALUES 
+(001, 'DLSU', 'CCINFOM','Information Management','2026-04-14','2026-09-01 23:09:00'),
+(002,'ADMU', 'ISFINMA','Financial Accounting','2025-03-27','2026-02-18 15:46:00');
+UNLOCK TABLES;
+
+--
 -- Table structure for table `enrollment`
 --
 
-DROP TABLE IF EXISTS `enrollment`;
- SET character_set_client = utf8mb4 ;
 CREATE TABLE `enrollment` (
   `enrollment_id` int(3) NOT NULL,
   `user_id` int(3) NOT NULL,

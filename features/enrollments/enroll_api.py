@@ -13,22 +13,30 @@ def get_all_enrollments():
     status_filter = request.args.get('status')
 
     connection = get_db_connection()
-
     cursor = connection.cursor(dictionary = True)
 
-    if status_filter:
-        query = "SELECT * FROM enrollment WHERE completion_status = %s"
-        cursor.execute(query, (status_filter,))
-    else:
-        query = "SELECT * FROM enrollment"
-        cursor.execute(query)
+    try:
+        if status_filter:
+            query = "SELECT * FROM enrollment WHERE completion_status = %s"
+            cursor.execute(query, (status_filter,))
+        else:
+            query = "SELECT * FROM enrollment"
+            cursor.execute(query)
 
-    records = cursor.fetchall()
+        records = cursor.fetchall()
+        for row in records:
+            for field in ('date_enrolled', 'date_last_active', 'date_complete'):
+                if row.get(field) is not None:
+                    row[field] = str(row[field])
 
-    cursor.close()
-    connection.close()
-    
-    return jsonify(records),200 # 4. Return JSON response
+        return jsonify(records),200 # 4. Return JSON response
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+    finally:
+        cursor.close()
+        connection.close()
 
 # TODO: Fetch all courses a specific user is enrolled in via user id
 @enroll_bp.route('/user/<int:user_id>', methods=['GET'])
@@ -40,26 +48,35 @@ def get_user_enrollments(user_id):
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    query = "SELECT * FROM enrollment WHERE user_id = %s"
-    cursor.execute(query, (user_id,))
-    records = cursor.fetchall()
+    try:
+        query = "SELECT * FROM enrollment WHERE user_id = %s"
+        cursor.execute(query, (user_id,))
+        records = cursor.fetchall()
 
-    cursor.close()
-    connection.close()
+        if records:
+            for row in records:
+                for field in ('date_enrolled', 'date_last_active', 'date_complete'):
+                    if row.get(field) is not None:
+                        row[field] = str(row[field])
+            return jsonify(records),200 # 4. Return JSON response
+        else:
+            return jsonify({"error": "Enrollment not found"}),404 # 4. Return JSON response
+    
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
-    if records:
-        return jsonify(records),200 # 4. Return JSON response
-    else:
-        return jsonify({"error": "Enrollment not found"}),404 # 4. Return JSON response
+    finally:
+        cursor.close()
+        connection.close()
 
 # TODO: Enroll a user into a course
 @enroll_bp.route('/', methods=['POST'])
 def add_enrollment():
-
-    data = request.get_json()
+    data = request.get_json(silent=True)
+    if not data: return jsonify({"error": "Request must be JSON"}),400
 
     user_id = data.get('user_id')
-    course_id =data.get(course_id)
+    course_id =data.get('course_id')
 
     status = data.get('completion_status','In Progress')
 
@@ -76,7 +93,15 @@ def add_enrollment():
         cursor.execute(query, (user_id, course_id, status))
         connection.commit()
 
+        return jsonify({
+            "message": "Enrollment created successfully",
+            "enrollment_id": cursor.lastrowid,
+            "user_id": user_id,
+            "course_id": course_id
+        }), 201
+
     except Exception as e:
+        connection.rollback()
         return jsonify({"error": str(e)}), 400
     
     finally:
@@ -86,7 +111,10 @@ def add_enrollment():
 # TODO: Update enrollment status via user id
 @enroll_bp.route('/<int:user_id>/<int:course_id>', methods=['PUT'])
 def update_enrollment_status(user_id, course_id):
-    data = request.get_json()
+    data = request.get_json(silent=True)
+    if not data:
+        return jsonify({"error": "Request must be JSON"}), 400
+
     new_status = data.get('completion_status')
 
     if not new_status:
@@ -104,6 +132,7 @@ def update_enrollment_status(user_id, course_id):
             return jsonify({"error": "Enrollment not found"}), 404
 
     except Exception as e:
+        connection.rollback()
         return jsonify({"error": str(e)}), 400
     
     finally:
@@ -118,40 +147,51 @@ def delete_enrollment(user_id, course_id):
     connection = get_db_connection()
     cursor = connection.cursor()
 
-    query = "DELETE FROM enrollment WHERE user_id = %s AND course_id = %s"
-    cursor.execute(query, (user_id, course_id))
+    try:
+        query = "DELETE FROM enrollment WHERE user_id = %s AND course_id = %s"
+        cursor.execute(query, (user_id, course_id))
+        connection.commit()
 
-    connection.commit()
+        if cursor.rowcount == 0: return jsonify({"error": "Enrollment not found"}), 404
 
-    cursor.close()
-    connection.close()
+        return jsonify({"message": "Enrollment deleted successfully"}), 200
+    
+    except Exception as e:
+        connection.rollback()
+        return jsonify({"error": str(e)}), 400
+        
+    finally:
+        cursor.close()
+        connection.close()
 
-    return jsonify({"message": "Enrollment deleted successfully"}), 200
-
-@enroll_bp.route('/<int:user_id>/<int:course_id>', methods=['GET'])
+@enroll_bp.route('/reports/topic-trend', methods=['GET'])
 def topic_trend_report():
 
     month = request.args.get('month')
     year = request.args.get('year')
 
-    if month or not year:
+    if not month or not year:
         return jsonify({"error": "Missing required query parameters: month and year"}), 400
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    query = """
-        SELECT c.course_id, c.course_name, COUNT(e.user_id) AS enrollment_count 
-        FROM enrollment e
-        JOIN course c ON e.course_id = c.course_id  
-        WHERE e.completion_status = 'Completed' AND MONTH(e.date_complete) = %s AND YEAR(e.date_complete) = %s
-        GROUP BY c.course_id, c.course_name
-    """
+    try:
+        query = """
+            SELECT c.course_id, c.course_title, COUNT(e.user_id) AS enrollment_count 
+            FROM enrollment e
+            JOIN course c ON e.course_id = c.course_id  
+            WHERE e.completion_status = 'Completed' AND MONTH(e.date_complete) = %s AND YEAR(e.date_complete) = %s
+            GROUP BY c.course_id, c.course_title
+        """
+        cursor.execute(query, (month, year))
+        report_data = cursor.fetchall()
 
-    cursor.execute(query, (month, year))
-    report_data = cursor.fetchall()
+        return jsonify(report_data), 200
 
-    cursor.close()
-    connection.close()
-
-    return jsonify(report_data), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+            
+    finally:
+        cursor.close()
+        connection.close()

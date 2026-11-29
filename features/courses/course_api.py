@@ -29,7 +29,7 @@ def get_fields():
 @course_bp.route('/', methods=['GET'])
 def get_all_courses():
     # 1. Connect to MySQL server using get_db_connection()
-    field = clean_text(request.args.get('field_of_study'))
+    field = clean_text(request.args.get('field_of_study'), title_case=True)
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
@@ -37,7 +37,7 @@ def get_all_courses():
         # 2. Execute SQL query
         if field:
             query = "SELECT * FROM course WHERE field_of_study = %s"
-            cursor.execute(query, (clean_text(field),))
+            cursor.execute(query, (field,))
         else:
             query = "SELECT * FROM course"
             cursor.execute(query)
@@ -84,14 +84,9 @@ def add_course():
     if not data:
         return jsonify({"error": "Request must be JSON"}),400
 
-    raw_uni = data.get('university_id')
-    university_id = raw_uni.strip() if isinstance(raw_uni, str) else None
-
-    raw_title = data.get('course_title')
-    course_title = raw_title.strip() if isinstance(raw_title, str) else None
-
-    raw_field = data.get("field_of_study")
-    field_of_study = clean_text(raw_field) if isinstance(raw_field, str) else None
+    university_id = clean_text(data.get('university_id'), title_case=False)
+    course_title = clean_text(data.get('course_title'), title_case=False)
+    field_of_study = clean_text(data.get('field_of_study'), title_case=True)
 
     if not university_id or not course_title or not field_of_study:
         return jsonify({"error": "Missing required data"}), 400
@@ -142,15 +137,9 @@ def update_course(course_id):
         if not existing:
             return jsonify({"error": "Course not found"}),404
         else: # use new values if provided, otherwise keep original values
-            new_uni = data.get('university_id')
-            university_id = new_uni.strip() if isinstance(new_uni, str) and new_uni.strip() else existing['university_id']
-
-            new_title = data.get('course_title')
-            course_title = new_title.strip() if isinstance(new_title, str) and new_title.strip() else existing['course_title']
-
-            new_field = data.get("field_of_study")
-            normalized_new_field = clean_text(new_field) if isinstance(new_field, str) else ""
-            field_of_study = normalized_new_field if normalized_new_field else existing['field_of_study']
+            university_id = clean_text(data.get('university_id'), title_case=False) or existing['university_id']
+            course_title = clean_text(data.get('course_title'), title_case=False) or existing['course_title']
+            field_of_study = clean_text(data.get('field_of_study'), title_case=True) or existing['field_of_study']
 
             query = """
                 UPDATE course

@@ -201,8 +201,6 @@ def course_completion_report():
     cursor = connection.cursor(dictionary=True)
 
     try:
-        # NOTE: Confirm with Abby's createMOOC.sql whether the column is named
-        # `date_complete` or `date_completed` once she pushes!
         query = """
             SELECT
                 c.course_id,

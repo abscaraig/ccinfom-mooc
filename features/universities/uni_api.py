@@ -57,19 +57,19 @@ def get_all_universities():
             params.append(region.upper())
 
         query += " ORDER BY university_name ASC"
-        cursor.execute(query, tuple(params))
+        cursor.execute(query, params)
         universities = cursor.fetchall()
         return jsonify(universities), 200
 
     except mysql.connector.Error as err:
-        return jsonify({"error": f"Database error: {err}"})
+        return jsonify({"error": f"Database error: {err}"}), 500
 
     finally:
         cursor.close()
         connection.close()
     
 # TODO: Get details for a specific university by ID
-@uni_bp.route('/<int:university_id>', methods=['GET'])
+@uni_bp.route('/<string:university_id>', methods=['GET'])
 def get_university_by_id(university_id):
     uni_key = (clean_text(university_id, title_case=False) or "").upper()
 
@@ -89,10 +89,10 @@ def get_university_by_id(university_id):
         if university: # 4. Return JSON response
             return jsonify(university), 200
         else:
-            return jsonify({"error": "University not found"})
+            return jsonify({"error": "University not found"}), 404
 
     except mysql.connector.Error as err:
-        return jsonify({"error": f"Database error: {err}"})
+        return jsonify({"error": f"Database error: {err}"}),500
 
     finally: # 3. Close database connection
         cursor.close()
@@ -121,7 +121,7 @@ def add_university():
     try:
         cursor.execute(
             "SELECT university_id FROM university WHERE UPPER(university_id) = %s",
-            (university_id)
+            (university_id,)
             )
         if cursor.fetchone():
             return jsonify({"error": "University ID already exists"}), 409
@@ -208,7 +208,7 @@ def delete_university(university_id):
 
     try:
         cursor.execute(
-            "SELECT university_id FROM university WHERE UPPDER(university_id) = %s",
+            "SELECT university_id FROM university WHERE UPPER(university_id) = %s",
             (uni_key,)
         )
         existing = cursor.fetchone()

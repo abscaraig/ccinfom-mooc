@@ -1,4 +1,3 @@
-import mysql.connector
 from flask import Blueprint, jsonify, request
 from db import get_db_connection
 from helper import clean_text
@@ -18,8 +17,8 @@ def get_fields():
         fields = [row['field_of_study'] for row in rows]
         return jsonify(fields),200
     
-    except mysql.connector.Error as err:
-        return jsonify({"error": f"Database error: {err}"}), 500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
     
     finally:
         cursor.close()
@@ -43,10 +42,14 @@ def get_all_courses():
             cursor.execute(query)
 
         records = cursor.fetchall()
+        for row in records:
+            for field in ('date_published', 'date_last_updated'):
+                if row.get(field) is not None:
+                    row[field] = str(row[field])
         return jsonify(records),200 # 4. Return JSON response
     
-    except mysql.connector.Error as err:
-        return jsonify({"error": f"Database error: {err}"}), 500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
     finally:  # 3. Close database connection
         cursor.close()
@@ -65,12 +68,15 @@ def get_course_by_id(course_id):
         record = cursor.fetchone()
 
         if record:
+            for date_field in ('date_published', 'date_last_updated'):
+                if record.get(date_field) is not None:
+                    record[date_field] = str(record[date_field])
             return jsonify(record), 200
         else:
             return jsonify({"error": "Course not found"}), 404
         
-    except mysql.connector.Error as err:
-            return jsonify({"error": f"Database error: {err}"}), 500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
     finally:  # 3. Close database connection
         cursor.close()
@@ -105,13 +111,8 @@ def add_course():
         new_id = cursor.lastrowid
         return jsonify({"message": "Course created successfully!", "course_id": new_id}),201
 
-    except mysql.connector.IntegrityError:
-        connection.rollback()
-        return jsonify({"error": "University does not exist"}), 400
-    
-    except mysql.connector.Error as err:
-        connection.rollback()
-        return jsonify({"error": f"Database error: {err}"}), 500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
         
     finally:
         cursor.close()
@@ -151,13 +152,8 @@ def update_course(course_id):
 
             return jsonify({"message": "Course updated successfully"}), 200
 
-    except mysql.connector.IntegrityError:
-        connection.rollback()
-        return jsonify({"error": "University does not exist"}), 400
-        
-    except mysql.connector.Error as err:
-        connection.rollback()
-        return jsonify({"error": f"Database error: {err}"}), 500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
             
     finally:
         cursor.close()
@@ -179,9 +175,8 @@ def delete_course(course_id):
         else: 
             return jsonify({"message": "Course deleted successfully"}), 200
 
-    except mysql.connector.Error as err:
-        connection.rollback()
-        return jsonify({"error": f"Database error: {err}"}), 500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
     
     finally:
         cursor.close()

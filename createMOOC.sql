@@ -85,7 +85,7 @@ UNLOCK TABLES;
 --
 
 CREATE TABLE `enrollment` (
-  `enrollment_id` int(3) NOT NULL,
+  `enrollment_id` int(3) NOT NULL AUTO_INCREMENT,
   `user_id` int(3) NOT NULL,
   `course_id` INT NOT NULL,
   `date_enrolled` DATE NOT NULL,

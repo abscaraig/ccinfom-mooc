@@ -1,12 +1,9 @@
 import mysql.connector
 from flask import Blueprint, jsonify, request
 from db import get_db_connection
+from helper import clean_text
 
 course_bp = Blueprint('courses', __name__)
-
-# reusable helper to normalize text inputs for field_of_study
-def normalize_field(text):
-    return " ".join(str(text).split()).title()
 
 # get distinct fields of study for dropdown
 @course_bp.route('/fields', methods=['GET'])
@@ -32,15 +29,15 @@ def get_fields():
 @course_bp.route('/', methods=['GET'])
 def get_all_courses():
     # 1. Connect to MySQL server using get_db_connection()
-    field_of_study = request.args.get('field_of_study')
+    field = clean_text(request.args.get('field_of_study'))
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
     try:
         # 2. Execute SQL query
-        if field_of_study:
+        if field:
             query = "SELECT * FROM course WHERE field_of_study = %s"
-            cursor.execute(query, (normalize_field(field_of_study),))
+            cursor.execute(query, (clean_text(field),))
         else:
             query = "SELECT * FROM course"
             cursor.execute(query)
@@ -94,7 +91,7 @@ def add_course():
     course_title = raw_title.strip() if isinstance(raw_title, str) else None
 
     raw_field = data.get("field_of_study")
-    field_of_study = normalize_field(raw_field) if isinstance(raw_field, str) else None
+    field_of_study = clean_text(raw_field) if isinstance(raw_field, str) else None
 
     if not university_id or not course_title or not field_of_study:
         return jsonify({"error": "Missing required data"}), 400
@@ -152,7 +149,7 @@ def update_course(course_id):
             course_title = new_title.strip() if isinstance(new_title, str) and new_title.strip() else existing['course_title']
 
             new_field = data.get("field_of_study")
-            normalized_new_field = normalize_field(new_field) if isinstance(new_field, str) else ""
+            normalized_new_field = clean_text(new_field) if isinstance(new_field, str) else ""
             field_of_study = normalized_new_field if normalized_new_field else existing['field_of_study']
 
             query = """

@@ -305,44 +305,6 @@ async function deleteEnroll(userId, courseId) {
     }
 }
 
-// 6. TOPIC TREND REPORT
-async function handleTopicTrendSubmit(e) {
-    e.preventDefault();
-    const month = document.getElementById("trend-month")?.value || "";
-    const year = document.getElementById("trend-year")?.value || "";
-    const tbody = document.getElementById("topic-trend-body");
-    if (!month || !year || !tbody) return;
-
-    try {
-        const params = new URLSearchParams({ month, year });
-        const res = await fetch(`${ENROLL_API_BASE}/reports/topic-trend?${params.toString()}`);
-        const data = await res.json();
-
-        if (!res.ok) {
-            showEnrollMessage(data.error || "Failed to load topic trend report.", true);
-            return;
-        }
-
-        tbody.innerHTML = "";
-        if (!Array.isArray(data) || data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3">No completed enrollments found for ${escapeHtml(month)}/${escapeHtml(year)}.</td></tr>`;
-            return;
-        }
-
-        data.forEach((row) => {
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td>${escapeHtml(row.course_id)}</td>
-                <td>${escapeHtml(row.course_title)}</td>
-                <td>${escapeHtml(row.enrollment_count)}</td>
-            `;
-            tbody.appendChild(tr);
-        });
-    } catch (err) {
-        showEnrollMessage("Network error while loading topic trend report.", true);
-    }
-}
-
 function showEnrollMessage(msg, isError) {
     const box = document.getElementById("enroll-status-message");
     if (!box) {

@@ -76,12 +76,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (searchForm) {
         searchForm.addEventListener("submit", handleSearchUserById);
     }
-
-    // Generate Course Completion Report
-    const reportForm = document.getElementById("completion-report-form");
-    if (reportForm) {
-        reportForm.addEventListener("submit", handleCompletionReportSubmit);
-    }
 });
 
 function openUserDrawer(title = "Add / Edit User") {
@@ -106,18 +100,15 @@ function closeUserDrawer() {
 // Populate year dropdowns dynamically (2020 to current year + 1)
 function populateYearDropdowns() {
     const currentYear = new Date().getFullYear();
-    const yearSelectors = ["filter-year", "report-year"];
+    const select = document.getElementById("filter-year");
+    if (!select) return;
 
-    yearSelectors.forEach((id) => {
-        const select = document.getElementById(id);
-        if (!select) return;
-        for (let y = currentYear + 1; y >= 2020; y--) {
-            const option = document.createElement("option");
-            option.value = y;
-            option.textContent = y;
-            select.appendChild(option);
-        }
-    });
+    for (let y = currentYear + 1; y >= 2020; y--) {
+        const option = document.createElement("option");
+        option.value = y;
+        option.textContent = y;
+        select.appendChild(option);
+    }
 }
 
 function renderUsersTable(users, emptyMessage = "No user records found.") {
@@ -209,15 +200,6 @@ async function startEditUser(userId) {
         const editIdInput = document.getElementById("edit-user-id");
         if (editIdInput) editIdInput.value = data.user_id;
 
-        const manualIdGroup = document.getElementById("new-user-id-group");
-        if (manualIdGroup) manualIdGroup.style.display = "none";
-
-        const manualIdInput = document.getElementById("new-user-id");
-        if (manualIdInput) {
-            manualIdInput.value = "";
-            manualIdInput.disabled = true;
-        }
-
         const firstNameInput = document.getElementById("first-name");
         if (firstNameInput) firstNameInput.value = data.first_name || "";
 
@@ -236,12 +218,6 @@ function resetUserForm() {
 
     const editIdInput = document.getElementById("edit-user-id");
     if (editIdInput) editIdInput.value = "";
-
-    const manualIdGroup = document.getElementById("new-user-id-group");
-    if (manualIdGroup) manualIdGroup.style.display = "";
-
-    const manualIdInput = document.getElementById("new-user-id");
-    if (manualIdInput) manualIdInput.disabled = false;
 }
 
 // 4. ADD OR UPDATE USER
@@ -249,8 +225,6 @@ async function handleUserFormSubmit(e) {
     e.preventDefault();
     const editIdInput = document.getElementById("edit-user-id");
     const userId = editIdInput ? editIdInput.value.trim() : "";
-    const manualUserIdInput = document.getElementById("new-user-id");
-    const manualUserId = manualUserIdInput ? manualUserIdInput.value.trim() : "";
     const firstName = document.getElementById("first-name").value.trim();
     const lastName = document.getElementById("last-name").value.trim();
 
@@ -262,9 +236,6 @@ async function handleUserFormSubmit(e) {
         first_name: firstName,
         last_name: lastName
     };
-    if (!isEdit && manualUserId) {
-        payload.user_id = manualUserId;
-    }
 
     try {
         const res = await fetch(url, {
@@ -315,51 +286,6 @@ async function deleteUser(userId) {
         await loadUsers();
     } catch (err) {
         showUserMessage("Network error while deleting user.", true);
-    }
-}
-
-// 6. COURSE COMPLETION REPORT
-async function handleCompletionReportSubmit(e) {
-    e.preventDefault();
-    const year = document.getElementById("report-year").value;
-    const tbody = document.getElementById("completion-report-body");
-    if (!year || !tbody) return;
-
-    try {
-        const res = await fetch(`${USER_API_BASE}/reports/course-completion?year=${encodeURIComponent(year)}`);
-        const data = await res.json();
-
-        if (!res.ok) {
-            showUserMessage(data.error || "Failed to generate report.", true);
-            return;
-        }
-
-        tbody.innerHTML = "";
-        if (data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3">No completed courses found for ${year}.</td></tr>`;
-            return;
-        }
-
-        let grandTotal = 0;
-        data.forEach((row) => {
-            grandTotal += Number(row.total_completed || 0);
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td>${row.course_id}</td>
-                <td>${escapeHtml(row.course_title)}</td>
-                <td>${row.total_completed}</td>
-            `;
-            tbody.appendChild(tr);
-        });
-
-        const totalRow = document.createElement("tr");
-        totalRow.innerHTML = `
-            <td colspan="2"><strong>Total Completions (${year})</strong></td>
-            <td><strong>${grandTotal}</strong></td>
-        `;
-        tbody.appendChild(totalRow);
-    } catch (err) {
-        showUserMessage("Network error while generating report.", true);
     }
 }
 

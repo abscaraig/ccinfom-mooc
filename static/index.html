@@ -39,7 +39,7 @@
     button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
 
-    button, .field, .nav-btn {
+    button, .lift, .field, .nav-btn {
       transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
     }
 
@@ -240,6 +240,83 @@
     }
 
     .card-pad { padding: 18px 20px; }
+
+    /* Report Pills & Summary Grid */
+    .report-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .report-tab-btn {
+      min-height: 40px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-strong);
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+
+    .report-tab-btn:hover {
+      background: var(--accent-soft);
+      transform: translate(-1px, -1px);
+    }
+
+    .report-tab-btn.active {
+      background: var(--ink-strong);
+      color: #FFFFFF;
+      box-shadow: none;
+    }
+
+    .summary-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .summary-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .summary-label {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .summary-value {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink-strong);
+    }
+
+    .bar-track {
+      display: block;
+      width: 100%;
+      height: 10px;
+      background: #EFECE4;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .align-right {
+      text-align: right;
+    }
 
     /* Schema Cards */
     .schema-grid {
@@ -489,7 +566,7 @@
 
       <div class="nav-group">
         <p class="nav-heading">Overview</p>
-        <button type="button" class="nav-btn active" data-section="dashboard"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Dashboard</span></button>
+        <button type="button" class="nav-btn active" data-section="reports"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Reports</span></button>
         <button type="button" class="nav-btn" data-section="schema"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Database Schema</span></button>
       </div>
 
@@ -500,13 +577,6 @@
         <button type="button" class="nav-btn" data-section="courses"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Course Offerings</span></button>
         <button type="button" class="nav-btn" data-section="enrolls"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Enrollments</span></button>
       </div>
-
-      <!-- Reports navigation commented out for now
-      <div class="nav-group">
-        <p class="nav-heading">Reports</p>
-        <button type="button" class="nav-btn" data-section="reports"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Reports</span></button>
-      </div>
-      -->
 
       <div class="sidebar-footer">
         <div class="avatar" aria-hidden="true">AD</div>
@@ -519,36 +589,57 @@
 
     <main class="main">
       <div class="container">
-        <!-- DASHBOARD -->
-        <section id="sec-dashboard" style="display:flex;flex-direction:column;gap:16px">
+        <!-- REPORTS (REPLACING DASHBOARD) -->
+        <section id="sec-reports" style="display:flex;flex-direction:column;gap:18px">
           <div class="page-header">
             <div>
-              <p class="eyebrow">Overview</p>
-              <h1>MOOC Management Console</h1>
-              <p class="eyebrow">Manage users, host universities, course offerings, and enrollments.</p>
+              <p class="eyebrow">Reports</p>
+              <h1 id="report-heading" style="font-size:32px;margin-top:2px">Course Completion Report</h1>
             </div>
           </div>
 
-          <div class="grid-2">
-            <div class="card card-pad">
-              <h2>Users</h2>
-              <p class="eyebrow" style="margin:6px 0 12px">Create, search, filter, update, and delete learner records.</p>
-              <button type="button" class="btn btn-primary" onclick="showSection('users')">Manage Users</button>
+          <div class="report-tabs" role="tablist" aria-label="Report Types">
+            <button type="button" class="report-tab-btn active" data-report-tab="completion">Course Completion</button>
+            <button type="button" class="report-tab-btn" data-report-tab="demographic">Provider Demographics</button>
+            <button type="button" class="report-tab-btn" data-report-tab="benchmark">University Benchmarking</button>
+            <button type="button" class="report-tab-btn" data-report-tab="trend">Topic Trends</button>
+          </div>
+
+          <div class="card card-pad">
+            <form id="report-generator-form" class="inline-form">
+              <div class="field-group" style="max-width:210px">
+                <label class="field-label" for="report-year">Year</label>
+                <select id="report-year" class="field" required></select>
+              </div>
+              <div class="field-group hidden" id="report-month-group" style="max-width:210px">
+                <label class="field-label" for="report-month">Month</label>
+                <select id="report-month" class="field">
+                  <option value="1">January</option><option value="2">February</option>
+                  <option value="3">March</option><option value="4">April</option>
+                  <option value="5">May</option><option value="6">June</option>
+                  <option value="7">July</option><option value="8">August</option>
+                  <option value="9">September</option><option value="10">October</option>
+                  <option value="11">November</option><option value="12">December</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Run Report</button>
+            </form>
+            <p id="report-status-message" class="status-msg"></p>
+          </div>
+
+          <div id="report-summary-cards" class="summary-grid-3"></div>
+
+          <div class="card">
+            <div class="card-pad" style="border-bottom:1px solid var(--border-soft)">
+              <h2 id="report-results-title">Results</h2>
             </div>
-            <div class="card card-pad">
-              <h2>Host Universities</h2>
-              <p class="eyebrow" style="margin:6px 0 12px">Add partner universities and filter by municipality or region.</p>
-              <button type="button" class="btn btn-primary" onclick="showSection('unis')">Manage Universities</button>
-            </div>
-            <div class="card card-pad">
-              <h2>Course Offerings</h2>
-              <p class="eyebrow" style="margin:6px 0 12px">Publish courses and filter by field of study or university.</p>
-              <button type="button" class="btn btn-primary" onclick="showSection('courses')">Manage Courses</button>
-            </div>
-            <div class="card card-pad">
-              <h2>Enrollments</h2>
-              <p class="eyebrow" style="margin:6px 0 12px">Enroll learners, filter by user or status, and update progress.</p>
-              <button type="button" class="btn btn-primary" onclick="showSection('enrolls')">Manage Enrollments</button>
+            <div class="table-wrap">
+              <table>
+                <thead><tr id="report-thead"></tr></thead>
+                <tbody id="report-tbody">
+                  <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted)">Select parameters and click Run Report.</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -907,74 +998,6 @@
             </div>
           </div>
         </section>
-
-        <!-- REPORTS SECTION COMMENTED OUT FOR NOW
-        <section id="sec-reports" class="hidden" style="display:flex;flex-direction:column;gap:16px">
-          <div class="page-header">
-            <div>
-              <p class="eyebrow">Reports</p>
-              <h1>Reports</h1>
-            </div>
-          </div>
-
-          <div class="card card-pad">
-            <h2 style="margin-bottom:10px">Course Completion Report</h2>
-            <form id="completion-report-form" class="inline-form">
-              <div class="field-group" style="max-width:200px">
-                <label class="field-label" for="report-year">Year</label>
-                <select id="report-year" class="field" required></select>
-              </div>
-              <button type="submit" class="btn btn-primary">Run Completion Report</button>
-            </form>
-            <div class="table-wrap" style="margin-top:12px">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Course ID</th>
-                    <th>Course Title</th>
-                    <th>Total Completed</th>
-                  </tr>
-                </thead>
-                <tbody id="completion-report-body"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card card-pad">
-            <h2 style="margin-bottom:10px">Topic Trend Report</h2>
-            <form id="topic-trend-form" class="inline-form">
-              <div class="field-group" style="max-width:200px">
-                <label class="field-label" for="trend-month">Month</label>
-                <select id="trend-month" class="field" required>
-                  <option value="1">January</option><option value="2">February</option>
-                  <option value="3">March</option><option value="4">April</option>
-                  <option value="5">May</option><option value="6">June</option>
-                  <option value="7">July</option><option value="8">August</option>
-                  <option value="9">September</option><option value="10">October</option>
-                  <option value="11">November</option><option value="12">December</option>
-                </select>
-              </div>
-              <div class="field-group" style="max-width:200px">
-                <label class="field-label" for="trend-year">Year</label>
-                <select id="trend-year" class="field" required></select>
-              </div>
-              <button type="submit" class="btn btn-primary">Run Topic Trend Report</button>
-            </form>
-            <div class="table-wrap" style="margin-top:12px">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Course ID</th>
-                    <th>Course Title</th>
-                    <th>Completions</th>
-                  </tr>
-                </thead>
-                <tbody id="topic-trend-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-        -->
       </div>
     </main>
   </div>
@@ -1070,7 +1093,7 @@
   </aside>
 
   <script>
-    const SECTIONS = ["dashboard", "schema", "users", "unis", "courses", "enrolls"];
+    const SECTIONS = ["reports", "schema", "users", "unis", "courses", "enrolls"];
 
     async function refreshSchemaRowCounts() {
       const endpoints = [
@@ -1107,6 +1130,9 @@
       if (name === "schema") {
         refreshSchemaRowCounts();
       }
+      if (name === "reports" && typeof runActiveReport === "function") {
+        runActiveReport();
+      }
     }
 
     document.querySelectorAll(".nav-btn[data-section]").forEach((btn) => {
@@ -1114,6 +1140,7 @@
     });
   </script>
 
+  <script src="./reports.js"></script>
   <script src="./user.js"></script>
   <script src="./uni.js"></script>
   <script src="./course.js"></script>

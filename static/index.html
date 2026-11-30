@@ -326,15 +326,6 @@
       min-height: 18px;
     }
 
-    .result-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border-soft);
-      border-radius: 4px;
-      font-size: 13px;
-    }
-
     .table-wrap { overflow-x: auto; }
 
     table {
@@ -378,6 +369,56 @@
     }
 
     tr:hover td { background: #FFF1CC; }
+
+    /* Right Drawer (Sidebar Popup) for Add / Edit */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.45);
+      z-index: 40;
+    }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(420px, 100vw);
+      height: 100vh;
+      background: var(--surface);
+      border-left: 2px solid var(--border);
+      box-shadow: -6px 0 0 var(--border);
+      z-index: 50;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: translateX(0);
+      transition: transform .18s ease;
+    }
+
+    .drawer-panel.hidden {
+      transform: translateX(100%);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .drawer-panel .inline-form {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .drawer-panel .field-group {
+      flex: none;
+      min-width: 0;
+    }
 
     .hidden { display: none !important; }
 
@@ -508,33 +549,10 @@
               <p class="eyebrow">Records</p>
               <h1>Users</h1>
             </div>
+            <button type="button" id="open-add-user-btn" class="btn btn-primary">+ Add User</button>
           </div>
 
-          <div class="card card-pad">
-            <h2 style="margin-bottom:10px">Add / Edit User</h2>
-            <form id="user-form" class="inline-form">
-              <input type="hidden" id="edit-user-id" />
-              <div class="field-group">
-                <label class="field-label" for="new-user-id">User ID (optional on add)</label>
-                <input type="number" id="new-user-id" class="field" />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="first-name">First Name *</label>
-                <input type="text" id="first-name" class="field" required />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="last-name">Last Name *</label>
-                <input type="text" id="last-name" class="field" required />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="date-registered">Date Registered</label>
-                <input type="date" id="date-registered" class="field" />
-              </div>
-              <button type="submit" class="btn btn-primary">Save User</button>
-              <button type="button" id="cancel-edit-btn" class="btn">Cancel</button>
-            </form>
-            <p id="user-status-message" class="status-msg"></p>
-          </div>
+          <p id="user-status-message" class="status-msg" style="margin:0"></p>
 
           <div class="grid-2">
             <div class="card card-pad">
@@ -572,7 +590,6 @@
                 </div>
                 <button type="submit" class="btn">Lookup</button>
               </form>
-              <div id="single-user-result" class="result-box">Enter a user ID to view details.</div>
             </div>
           </div>
 
@@ -601,33 +618,10 @@
               <p class="eyebrow">Records</p>
               <h1>Host Universities</h1>
             </div>
+            <button type="button" id="open-add-uni-btn" class="btn btn-primary">+ Add University</button>
           </div>
 
-          <div class="card card-pad">
-            <h2 style="margin-bottom:10px">Add / Edit University</h2>
-            <form id="uni-form" class="inline-form">
-              <input type="hidden" id="edit-uni-id" />
-              <div class="field-group">
-                <label class="field-label" for="university-id">University ID *</label>
-                <input type="text" id="university-id" maxlength="6" class="field" required />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="university-name">University Name *</label>
-                <input type="text" id="university-name" class="field" required />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="municipality">Municipality *</label>
-                <input type="text" id="municipality" class="field" required />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="region">Region *</label>
-                <input type="text" id="region" class="field" required />
-              </div>
-              <button type="submit" class="btn btn-primary">Save University</button>
-              <button type="button" id="cancel-uni-edit-btn" class="btn">Cancel</button>
-            </form>
-            <p id="uni-status-message" class="status-msg"></p>
-          </div>
+          <p id="uni-status-message" class="status-msg" style="margin:0"></p>
 
           <div class="grid-2">
             <div class="card card-pad">
@@ -659,7 +653,6 @@
                 </div>
                 <button type="submit" class="btn">Lookup</button>
               </form>
-              <div id="single-uni-result" class="result-box">Enter a university ID to view details.</div>
             </div>
           </div>
 
@@ -688,31 +681,10 @@
               <p class="eyebrow">Records</p>
               <h1>Course Offerings</h1>
             </div>
+            <button type="button" id="open-add-course-btn" class="btn btn-primary">+ Add Course</button>
           </div>
 
-          <div class="card card-pad">
-            <h2 style="margin-bottom:10px">Add / Edit Course</h2>
-            <form id="course-form" class="inline-form">
-              <input type="hidden" id="edit-course-id" />
-              <div class="field-group">
-                <label class="field-label" for="course-title">Course Title *</label>
-                <input type="text" id="course-title" class="field" required />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="field-of-study">Field of Study *</label>
-                <input type="text" id="field-of-study" class="field" required />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="course-university-id">Host University *</label>
-                <select id="course-university-id" class="field" required>
-                  <option value="">Select University</option>
-                </select>
-              </div>
-              <button type="submit" class="btn btn-primary">Save Course</button>
-              <button type="button" id="cancel-course-edit-btn" class="btn">Cancel</button>
-            </form>
-            <p id="course-status-message" class="status-msg"></p>
-          </div>
+          <p id="course-status-message" class="status-msg" style="margin:0"></p>
 
           <div class="grid-2">
             <div class="card card-pad">
@@ -744,7 +716,6 @@
                 </div>
                 <button type="submit" class="btn">Lookup</button>
               </form>
-              <div id="single-course-result" class="result-box">Enter a course ID to view details.</div>
             </div>
           </div>
 
@@ -919,6 +890,96 @@
       </div>
     </main>
   </div>
+
+  <!-- ADD / EDIT USER SIDEBAR DRAWER (Date Registered is not editable) -->
+  <div id="user-drawer-backdrop" class="drawer-backdrop hidden"></div>
+  <aside id="user-drawer" class="drawer-panel hidden" aria-label="Add or Edit User">
+    <div class="drawer-header">
+      <h2 id="user-drawer-title">Add User</h2>
+      <button type="button" id="close-user-drawer-btn" class="btn">Close</button>
+    </div>
+    <form id="user-form" class="inline-form">
+      <input type="hidden" id="edit-user-id" />
+      <div class="field-group" id="new-user-id-group">
+        <label class="field-label" for="new-user-id">User ID (optional on add)</label>
+        <input type="number" id="new-user-id" class="field" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="first-name">First Name *</label>
+        <input type="text" id="first-name" class="field" required />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="last-name">Last Name *</label>
+        <input type="text" id="last-name" class="field" required />
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button type="submit" class="btn btn-primary" style="flex:1">Save User</button>
+        <button type="button" id="cancel-edit-btn" class="btn">Cancel</button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- ADD / EDIT UNIVERSITY SIDEBAR DRAWER -->
+  <div id="uni-drawer-backdrop" class="drawer-backdrop hidden"></div>
+  <aside id="uni-drawer" class="drawer-panel hidden" aria-label="Add or Edit University">
+    <div class="drawer-header">
+      <h2 id="uni-drawer-title">Add University</h2>
+      <button type="button" id="close-uni-drawer-btn" class="btn">Close</button>
+    </div>
+    <form id="uni-form" class="inline-form">
+      <input type="hidden" id="edit-uni-id" />
+      <div class="field-group">
+        <label class="field-label" for="university-id">University ID *</label>
+        <input type="text" id="university-id" maxlength="6" class="field" required />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="university-name">University Name *</label>
+        <input type="text" id="university-name" class="field" required />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="municipality">Municipality *</label>
+        <input type="text" id="municipality" class="field" required />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="region">Region *</label>
+        <input type="text" id="region" class="field" required />
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button type="submit" class="btn btn-primary" style="flex:1">Save University</button>
+        <button type="button" id="cancel-uni-edit-btn" class="btn">Cancel</button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- ADD / EDIT COURSE SIDEBAR DRAWER -->
+  <div id="course-drawer-backdrop" class="drawer-backdrop hidden"></div>
+  <aside id="course-drawer" class="drawer-panel hidden" aria-label="Add or Edit Course">
+    <div class="drawer-header">
+      <h2 id="course-drawer-title">Add Course</h2>
+      <button type="button" id="close-course-drawer-btn" class="btn">Close</button>
+    </div>
+    <form id="course-form" class="inline-form">
+      <input type="hidden" id="edit-course-id" />
+      <div class="field-group">
+        <label class="field-label" for="course-title">Course Title *</label>
+        <input type="text" id="course-title" class="field" required />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="field-of-study">Field of Study *</label>
+        <input type="text" id="field-of-study" class="field" required />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="course-university-id">Host University *</label>
+        <select id="course-university-id" class="field" required>
+          <option value="">Select University</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button type="submit" class="btn btn-primary" style="flex:1">Save Course</button>
+        <button type="button" id="cancel-course-edit-btn" class="btn">Cancel</button>
+      </div>
+    </form>
+  </aside>
 
   <script>
     const SECTIONS = ["dashboard", "schema", "users", "unis", "courses", "enrolls"];

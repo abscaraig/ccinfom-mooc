@@ -6,6 +6,33 @@ document.addEventListener("DOMContentLoaded", () => {
     loadUniversityOptions();
     loadCourses();
 
+    // Open Add Course drawer
+    const openAddBtn = document.getElementById("open-add-course-btn");
+    if (openAddBtn) {
+        openAddBtn.addEventListener("click", () => {
+            resetCourseForm();
+            openCourseDrawer("Add Course");
+        });
+    }
+
+    // Close drawer via Close button, backdrop, or Escape key
+    const closeDrawerBtn = document.getElementById("close-course-drawer-btn");
+    const backdrop = document.getElementById("course-drawer-backdrop");
+    if (closeDrawerBtn) {
+        closeDrawerBtn.addEventListener("click", closeCourseDrawer);
+    }
+    if (backdrop) {
+        backdrop.addEventListener("click", closeCourseDrawer);
+    }
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            const drawer = document.getElementById("course-drawer");
+            if (drawer && !drawer.classList.contains("hidden")) {
+                closeCourseDrawer();
+            }
+        }
+    });
+
     // Form submit for Add / Update Course
     const courseForm = document.getElementById("course-form");
     if (courseForm) {
@@ -15,8 +42,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // Cancel Edit button
     const cancelEditBtn = document.getElementById("cancel-course-edit-btn");
     if (cancelEditBtn) {
-        cancelEditBtn.addEventListener("click", resetCourseForm);
-        cancelEditBtn.style.display = "none";
+        cancelEditBtn.addEventListener("click", () => {
+            resetCourseForm();
+            closeCourseDrawer();
+        });
     }
 
     // Filter Courses by Field of Study (and optional University ID)
@@ -48,6 +77,39 @@ document.addEventListener("DOMContentLoaded", () => {
         searchForm.addEventListener("submit", handleSearchCourseById);
     }
 });
+
+function openCourseDrawer(title = "Add / Edit Course") {
+    const drawer = document.getElementById("course-drawer");
+    const backdrop = document.getElementById("course-drawer-backdrop");
+    const titleEl = document.getElementById("course-drawer-title");
+    if (titleEl) titleEl.textContent = title;
+    if (backdrop) backdrop.classList.remove("hidden");
+    if (drawer) drawer.classList.remove("hidden");
+
+    const titleInput = document.getElementById("course-title");
+    if (titleInput) titleInput.focus();
+}
+
+function closeCourseDrawer() {
+    const drawer = document.getElementById("course-drawer");
+    const backdrop = document.getElementById("course-drawer-backdrop");
+    if (drawer) drawer.classList.add("hidden");
+    if (backdrop) backdrop.classList.add("hidden");
+}
+
+function buildCourseRowHtml(course) {
+    const courseId = Number(course.course_id);
+    return `
+        <td>${escapeHtml(course.course_id)}</td>
+        <td>${escapeHtml(course.course_title)}</td>
+        <td>${escapeHtml(course.field_of_study)}</td>
+        <td>${escapeHtml(course.university_id)}</td>
+        <td>
+            <button type="button" onclick="startEditCourse(${courseId})">Edit</button>
+            <button type="button" onclick="deleteCourse(${courseId})">Delete</button>
+        </td>
+    `;
+}
 
 // 1. FETCH & POPULATE FIELD OF STUDY FILTER DROPDOWN
 async function loadCourseFields() {
@@ -149,18 +211,8 @@ async function loadCourses(fieldOfStudy = "", universityId = "") {
         }
 
         data.forEach((course) => {
-            const courseId = Number(course.course_id);
             const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td>${escapeHtml(course.course_id)}</td>
-                <td>${escapeHtml(course.course_title)}</td>
-                <td>${escapeHtml(course.field_of_study)}</td>
-                <td>${escapeHtml(course.university_id)}</td>
-                <td>
-                    <button type="button" onclick="startEditCourse(${courseId})">Edit</button>
-                    <button type="button" onclick="deleteCourse(${courseId})">Delete</button>
-                </td>
-            `;
+            tr.innerHTML = buildCourseRowHtml(course);
             tbody.appendChild(tr);
         });
     } catch (err) {
@@ -168,33 +220,30 @@ async function loadCourses(fieldOfStudy = "", universityId = "") {
     }
 }
 
-// 4. VIEW SPECIFIC COURSE BY ID
+// 4. VIEW SPECIFIC COURSE BY ID IN LOOKUP TABLE
 async function handleSearchCourseById(e) {
     e.preventDefault();
     const idInput = document.getElementById("search-course-id");
-    const resultBox = document.getElementById("single-course-result");
+    const tbody = document.getElementById("course-table-body");
     const courseId = idInput ? idInput.value.trim() : "";
-    if (!courseId || !resultBox) return;
+    if (!courseId || !tbody) return;
 
     try {
         const res = await fetch(`${COURSE_API_BASE}/${encodeURIComponent(courseId)}`);
         const data = await res.json();
 
         if (!res.ok) {
-            resultBox.textContent = data.error || "Course not found.";
+            tbody.innerHTML = `<tr><td colspan="5">${escapeHtml(data.error || "Course not found.")}</td></tr>`;
             return;
         }
 
-        resultBox.innerHTML = `
-            <strong>Course #${escapeHtml(data.course_id)}:</strong> ${escapeHtml(data.course_title)}
-            (${escapeHtml(data.field_of_study)} — ${escapeHtml(data.university_id)})
-        `;
+        tbody.innerHTML = `<tr>${buildCourseRowHtml(data)}</tr>`;
     } catch (err) {
-        resultBox.textContent = "Error looking up course.";
+        tbody.innerHTML = `<tr><td colspan="5">Error looking up course.</td></tr>`;
     }
 }
 
-// 5. LOAD COURSE INTO FORM FOR EDITING
+// 5. LOAD COURSE INTO DRAWER FORM FOR EDITING
 async function startEditCourse(courseId) {
     try {
         const res = await fetch(`${COURSE_API_BASE}/${encodeURIComponent(courseId)}`);
@@ -219,8 +268,7 @@ async function startEditCourse(courseId) {
             uniSelect.value = data.university_id;
         }
 
-        const cancelBtn = document.getElementById("cancel-course-edit-btn");
-        if (cancelBtn) cancelBtn.style.display = "inline-block";
+        openCourseDrawer(`Edit Course #${data.course_id}`);
     } catch (err) {
         showCourseMessage("Network error while loading course details.", true);
     }
@@ -233,9 +281,6 @@ function resetCourseForm() {
 
     const editIdInput = document.getElementById("edit-course-id");
     if (editIdInput) editIdInput.value = "";
-
-    const cancelBtn = document.getElementById("cancel-course-edit-btn");
-    if (cancelBtn) cancelBtn.style.display = "none";
 }
 
 // 6. ADD OR UPDATE COURSE
@@ -275,7 +320,18 @@ async function handleCourseFormSubmit(e) {
 
         showCourseMessage(data.message || "Course saved successfully!", false);
         resetCourseForm();
+        closeCourseDrawer();
         await Promise.all([loadCourses(), loadCourseFields()]);
+
+        // Keep lookup table in sync if this course is currently shown there
+        const lookupBody = document.getElementById("course-lookup-table-body");
+        if (isEdit && lookupBody && lookupBody.querySelector(`button[onclick="startEditCourse(${Number(courseId)})"]`)) {
+            const refreshRes = await fetch(`${COURSE_API_BASE}/${encodeURIComponent(courseId)}`);
+            if (refreshRes.ok) {
+                const updatedCourse = await refreshRes.json();
+                lookupBody.innerHTML = `<tr>${buildCourseRowHtml(updatedCourse)}</tr>`;
+            }
+        }
     } catch (err) {
         showCourseMessage("Network error while saving course.", true);
     }
@@ -298,6 +354,11 @@ async function deleteCourse(courseId) {
 
         showCourseMessage(data.message || "Course deleted.", false);
         await Promise.all([loadCourses(), loadCourseFields()]);
+
+        const lookupBody = document.getElementById("course-lookup-table-body");
+        if (lookupBody && lookupBody.querySelector(`button[onclick="deleteCourse(${Number(courseId)})"]`)) {
+            lookupBody.innerHTML = `<tr><td colspan="5">Course #${escapeHtml(courseId)} was deleted.</td></tr>`;
+        }
     } catch (err) {
         showCourseMessage("Network error while deleting course.", true);
     }

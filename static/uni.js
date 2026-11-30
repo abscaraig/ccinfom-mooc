@@ -4,6 +4,33 @@ document.addEventListener("DOMContentLoaded", () => {
     loadUniversityFilters();
     loadUniversities();
 
+    // Open Add University drawer
+    const openAddBtn = document.getElementById("open-add-uni-btn");
+    if (openAddBtn) {
+        openAddBtn.addEventListener("click", () => {
+            resetUniForm();
+            openUniDrawer("Add University");
+        });
+    }
+
+    // Close drawer via Close button, backdrop, or Escape key
+    const closeDrawerBtn = document.getElementById("close-uni-drawer-btn");
+    const backdrop = document.getElementById("uni-drawer-backdrop");
+    if (closeDrawerBtn) {
+        closeDrawerBtn.addEventListener("click", closeUniDrawer);
+    }
+    if (backdrop) {
+        backdrop.addEventListener("click", closeUniDrawer);
+    }
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            const drawer = document.getElementById("uni-drawer");
+            if (drawer && !drawer.classList.contains("hidden")) {
+                closeUniDrawer();
+            }
+        }
+    });
+
     // Form submit for Add / Update University
     const uniForm = document.getElementById("uni-form");
     if (uniForm) {
@@ -13,8 +40,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // Cancel Edit button
     const cancelEditBtn = document.getElementById("cancel-uni-edit-btn");
     if (cancelEditBtn) {
-        cancelEditBtn.addEventListener("click", resetUniForm);
-        cancelEditBtn.style.display = "none";
+        cancelEditBtn.addEventListener("click", () => {
+            resetUniForm();
+            closeUniDrawer();
+        });
     }
 
     // Filter Universities by Municipality & Region
@@ -46,6 +75,45 @@ document.addEventListener("DOMContentLoaded", () => {
         searchForm.addEventListener("submit", handleSearchUniById);
     }
 });
+
+function openUniDrawer(title = "Add / Edit University") {
+    const drawer = document.getElementById("uni-drawer");
+    const backdrop = document.getElementById("uni-drawer-backdrop");
+    const titleEl = document.getElementById("uni-drawer-title");
+    if (titleEl) titleEl.textContent = title;
+    if (backdrop) backdrop.classList.remove("hidden");
+    if (drawer) drawer.classList.remove("hidden");
+
+    const idInput = document.getElementById("university-id");
+    const nameInput = document.getElementById("university-name");
+    if (idInput && !idInput.disabled) {
+        idInput.focus();
+    } else if (nameInput) {
+        nameInput.focus();
+    }
+}
+
+function closeUniDrawer() {
+    const drawer = document.getElementById("uni-drawer");
+    const backdrop = document.getElementById("uni-drawer-backdrop");
+    if (drawer) drawer.classList.add("hidden");
+    if (backdrop) backdrop.classList.add("hidden");
+}
+
+function buildUniRowHtml(uni) {
+    const safeId = escapeHtml(uni.university_id);
+    const jsId = JSON.stringify(String(uni.university_id));
+    return `
+        <td>${safeId}</td>
+        <td>${escapeHtml(uni.university_name)}</td>
+        <td>${escapeHtml(uni.municipality)}</td>
+        <td>${escapeHtml(uni.region)}</td>
+        <td>
+            <button type="button" onclick='startEditUni(${jsId})'>Edit</button>
+            <button type="button" onclick='deleteUni(${jsId})'>Delete</button>
+        </td>
+    `;
+}
 
 // 1. FETCH & POPULATE MUNICIPALITY AND REGION FILTER DROPDOWNS
 async function loadUniversityFilters() {
@@ -117,19 +185,8 @@ async function loadUniversities(municipality = "", region = "") {
         }
 
         data.forEach((uni) => {
-            const safeId = escapeHtml(uni.university_id);
-            const jsId = JSON.stringify(String(uni.university_id));
             const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td>${safeId}</td>
-                <td>${escapeHtml(uni.university_name)}</td>
-                <td>${escapeHtml(uni.municipality)}</td>
-                <td>${escapeHtml(uni.region)}</td>
-                <td>
-                    <button type="button" onclick='startEditUni(${jsId})'>Edit</button>
-                    <button type="button" onclick='deleteUni(${jsId})'>Delete</button>
-                </td>
-            `;
+            tr.innerHTML = buildUniRowHtml(uni);
             tbody.appendChild(tr);
         });
     } catch (err) {
@@ -137,33 +194,30 @@ async function loadUniversities(municipality = "", region = "") {
     }
 }
 
-// 3. VIEW SPECIFIC UNIVERSITY BY ID
+// 3. VIEW SPECIFIC UNIVERSITY BY ID IN LOOKUP TABLE
 async function handleSearchUniById(e) {
     e.preventDefault();
     const idInput = document.getElementById("search-uni-id");
-    const resultBox = document.getElementById("single-uni-result");
+    const tbody = document.getElementById("uni-table-body");
     const uniId = idInput ? idInput.value.trim().toUpperCase() : "";
-    if (!uniId || !resultBox) return;
+    if (!uniId || !tbody) return;
 
     try {
         const res = await fetch(`${UNI_API_BASE}/${encodeURIComponent(uniId)}`);
         const data = await res.json();
 
         if (!res.ok) {
-            resultBox.textContent = data.error || "University not found.";
+            tbody.innerHTML = `<tr><td colspan="5">${escapeHtml(data.error || "University not found.")}</td></tr>`;
             return;
         }
 
-        resultBox.innerHTML = `
-            <strong>${escapeHtml(data.university_id)}:</strong> ${escapeHtml(data.university_name)}
-            (${escapeHtml(data.municipality)}, ${escapeHtml(data.region)})
-        `;
+        tbody.innerHTML = `<tr>${buildUniRowHtml(data)}</tr>`;
     } catch (err) {
-        resultBox.textContent = "Error looking up university.";
+        tbody.innerHTML = `<tr><td colspan="5">Error looking up university.</td></tr>`;
     }
 }
 
-// 4. LOAD UNIVERSITY INTO FORM FOR EDITING
+// 4. LOAD UNIVERSITY INTO DRAWER FORM FOR EDITING
 async function startEditUni(universityId) {
     try {
         const res = await fetch(`${UNI_API_BASE}/${encodeURIComponent(universityId)}`);
@@ -192,8 +246,7 @@ async function startEditUni(universityId) {
         const regionInput = document.getElementById("region");
         if (regionInput) regionInput.value = data.region || "";
 
-        const cancelBtn = document.getElementById("cancel-uni-edit-btn");
-        if (cancelBtn) cancelBtn.style.display = "inline-block";
+        openUniDrawer(`Edit University (${data.university_id})`);
     } catch (err) {
         showUniMessage("Network error while loading university details.", true);
     }
@@ -209,9 +262,6 @@ function resetUniForm() {
 
     const idInput = document.getElementById("university-id");
     if (idInput) idInput.disabled = false;
-
-    const cancelBtn = document.getElementById("cancel-uni-edit-btn");
-    if (cancelBtn) cancelBtn.style.display = "none";
 }
 
 // 5. ADD OR UPDATE UNIVERSITY
@@ -259,7 +309,19 @@ async function handleUniFormSubmit(e) {
 
         showUniMessage(data.message || "University saved successfully!", false);
         resetUniForm();
+        closeUniDrawer();
         await Promise.all([loadUniversities(), loadUniversityFilters()]);
+
+        // Keep lookup table in sync if this university is currently shown there
+        const lookupBody = document.getElementById("uni-lookup-table-body");
+        const targetId = isEdit ? existingId : rawId;
+        if (lookupBody && lookupBody.querySelector(`button[onclick='startEditUni(${JSON.stringify(String(targetId))})']`)) {
+            const refreshRes = await fetch(`${UNI_API_BASE}/${encodeURIComponent(targetId)}`);
+            if (refreshRes.ok) {
+                const updatedUni = await refreshRes.json();
+                lookupBody.innerHTML = `<tr>${buildUniRowHtml(updatedUni)}</tr>`;
+            }
+        }
     } catch (err) {
         showUniMessage("Network error while saving university.", true);
     }
@@ -282,6 +344,11 @@ async function deleteUni(universityId) {
 
         showUniMessage(data.message || "University deleted.", false);
         await Promise.all([loadUniversities(), loadUniversityFilters()]);
+
+        const lookupBody = document.getElementById("uni-lookup-table-body");
+        if (lookupBody && lookupBody.querySelector(`button[onclick='deleteUni(${JSON.stringify(String(universityId))})']`)) {
+            lookupBody.innerHTML = `<tr><td colspan="5">University ${escapeHtml(universityId)} was deleted.</td></tr>`;
+        }
     } catch (err) {
         showUniMessage("Network error while deleting university.", true);
     }

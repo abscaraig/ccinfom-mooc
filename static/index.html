@@ -241,6 +241,45 @@
 
     .card-pad { padding: 18px 20px; }
 
+    /* Schema Cards */
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .schema-rel-lines {
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+
+    .schema-table-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .schema-row-count {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .schema-col-list {
+      margin: 0;
+      padding-left: 18px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
     .btn {
       min-height: 38px;
       padding: 0 14px;
@@ -515,29 +554,78 @@
         </section>
 
         <!-- SCHEMA -->
-        <section id="sec-schema" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+        <section id="sec-schema" class="hidden" style="display:flex;flex-direction:column;gap:18px">
           <div class="page-header">
             <div>
-              <p class="eyebrow">Overview</p>
-              <h1>Database Schema</h1>
+              <h1>Database schema</h1>
             </div>
           </div>
-          <div class="grid-2">
-            <div class="card card-pad">
-              <h2>user</h2>
-              <p class="eyebrow"><code>user_id</code> (PK), <code>first_name</code>, <code>last_name</code>, <code>date_registered</code></p>
+
+          <div class="card card-pad">
+            <h2>Entity Relationships</h2>
+            <div class="schema-rel-lines">
+              <div><strong>university (1) -&gt; course (N)</strong> via university_id</div>
+              <div><strong>user (1) -&gt; enrollment (N)</strong> via user_id</div>
+              <div><strong>course (1) -&gt; enrollment (N)</strong> via course_id</div>
             </div>
+          </div>
+
+          <div class="schema-grid">
             <div class="card card-pad">
-              <h2>university</h2>
-              <p class="eyebrow"><code>university_id</code> (PK), <code>university_name</code>, <code>municipality</code>, <code>region</code></p>
+              <div class="schema-table-header">
+                <h2>user</h2>
+                <span id="schema-count-user" class="schema-row-count">0 rows</span>
+              </div>
+              <ul class="schema-col-list">
+                <li>user_id (PK)</li>
+                <li>first_name</li>
+                <li>last_name</li>
+                <li>date_registered</li>
+              </ul>
             </div>
+
             <div class="card card-pad">
-              <h2>course</h2>
-              <p class="eyebrow"><code>course_id</code> (PK), <code>university_id</code> (FK), <code>course_title</code>, <code>field_of_study</code>, <code>date_published</code>, <code>date_last_updated</code></p>
+              <div class="schema-table-header">
+                <h2>university</h2>
+                <span id="schema-count-university" class="schema-row-count">0 rows</span>
+              </div>
+              <ul class="schema-col-list">
+                <li>university_id (PK)</li>
+                <li>university_name</li>
+                <li>municipality</li>
+                <li>region</li>
+              </ul>
             </div>
+
             <div class="card card-pad">
-              <h2>enrollment</h2>
-              <p class="eyebrow"><code>enrollment_id</code> (PK), <code>user_id</code> (FK), <code>course_id</code> (FK), <code>completion_status</code>, <code>date_enrolled</code>, <code>date_last_active</code>, <code>date_complete</code></p>
+              <div class="schema-table-header">
+                <h2>course</h2>
+                <span id="schema-count-course" class="schema-row-count">0 rows</span>
+              </div>
+              <ul class="schema-col-list">
+                <li>course_id (PK)</li>
+                <li>university_id (FK)</li>
+                <li>course_title</li>
+                <li>field_of_study</li>
+                <li>date_published</li>
+                <li>date_last_updated</li>
+              </ul>
+            </div>
+
+            <div class="card card-pad">
+              <div class="schema-table-header">
+                <h2>enrollment</h2>
+                <span id="schema-count-enrollment" class="schema-row-count">0 rows</span>
+              </div>
+              <ul class="schema-col-list">
+                <li>enrollment_id (PK)</li>
+                <li>user_id (FK)</li>
+                <li>course_id (FK)</li>
+                <li>completion_status</li>
+                <li>date_enrolled</li>
+                <li>date_last_active</li>
+                <li>date_complete</li>
+              </ul>
             </div>
           </div>
         </section>
@@ -984,6 +1072,30 @@
   <script>
     const SECTIONS = ["dashboard", "schema", "users", "unis", "courses", "enrolls"];
 
+    async function refreshSchemaRowCounts() {
+      const endpoints = [
+        { key: "user", url: "/api/users/" },
+        { key: "university", url: "/api/universities/" },
+        { key: "course", url: "/api/courses/" },
+        { key: "enrollment", url: "/api/enrollments/" }
+      ];
+
+      await Promise.all(
+        endpoints.map(async ({ key, url }) => {
+          const el = document.getElementById(`schema-count-${key}`);
+          if (!el) return;
+          try {
+            const res = await fetch(url);
+            const data = await res.json();
+            const count = res.ok && Array.isArray(data) ? data.length : 0;
+            el.textContent = `${count} rows`;
+          } catch (_) {
+            el.textContent = "0 rows";
+          }
+        })
+      );
+    }
+
     function showSection(name) {
       if (!SECTIONS.includes(name)) return;
       SECTIONS.forEach((sec) => {
@@ -992,6 +1104,9 @@
       document.querySelectorAll(".nav-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.section === name);
       });
+      if (name === "schema") {
+        refreshSchemaRowCounts();
+      }
     }
 
     document.querySelectorAll(".nav-btn[data-section]").forEach((btn) => {

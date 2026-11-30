@@ -1,5 +1,5 @@
 const COURSE_API_BASE = "/api/courses";
-const UNI_API_BASE = "/api/universities";
+const COURSE_UNI_API = "/api/universities";
 
 document.addEventListener("DOMContentLoaded", () => {
     loadCourseFields();
@@ -84,12 +84,12 @@ async function loadCourseFields() {
 
 // 2. FETCH & POPULATE UNIVERSITY DROPDOWN(S)
 async function loadUniversityOptions() {
-    const formUniSelect = document.getElementById("university-id");
+    const formUniSelect = document.getElementById("course-university-id");
     const filterUniSelect = document.getElementById("filter-university-id");
     if (!formUniSelect && !filterUniSelect) return;
 
     try {
-        const res = await fetch(`${UNI_API_BASE}/`);
+        const res = await fetch(`${COURSE_UNI_API}/`);
         const data = await res.json();
 
         if (!res.ok || !Array.isArray(data)) return;
@@ -214,7 +214,7 @@ async function startEditCourse(courseId) {
         const fieldInput = document.getElementById("field-of-study");
         if (fieldInput) fieldInput.value = data.field_of_study || "";
 
-        const uniSelect = document.getElementById("university-id");
+        const uniSelect = document.getElementById("course-university-id");
         if (uniSelect && data.university_id) {
             uniSelect.value = data.university_id;
         }
@@ -247,7 +247,7 @@ async function handleCourseFormSubmit(e) {
 
     const courseTitle = document.getElementById("course-title")?.value.trim() || "";
     const fieldOfStudy = document.getElementById("field-of-study")?.value.trim() || "";
-    const universityId = document.getElementById("university-id")?.value.trim().toUpperCase() || "";
+    const universityId = document.getElementById("course-university-id")?.value.trim().toUpperCase() || "";
 
     const url = isEdit
         ? `${COURSE_API_BASE}/${encodeURIComponent(courseId)}`

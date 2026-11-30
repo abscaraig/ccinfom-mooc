@@ -1,6 +1,8 @@
+// CHANGED: constants renamed so they no longer collide with user.js / course.js
+// when several scripts are loaded on the same page.
 const ENROLL_API_BASE = "/api/enrollments";
-const USER_API_BASE = "/api/users";
-const COURSE_API_BASE = "/api/courses";
+const ENROLL_USER_API = "/api/users";
+const ENROLL_COURSE_API = "/api/courses";
 
 document.addEventListener("DOMContentLoaded", () => {
     populateTrendYearDropdown();
@@ -73,7 +75,7 @@ async function loadUserDropdowns() {
     if (!formUserSelect && !filterUserSelect) return;
 
     try {
-        const res = await fetch(`${USER_API_BASE}/`);
+        const res = await fetch(`${ENROLL_USER_API}/`);
         const data = await res.json();
         if (!res.ok || !Array.isArray(data)) return;
 
@@ -110,7 +112,7 @@ async function loadCourseDropdowns() {
     if (!formCourseSelect) return;
 
     try {
-        const res = await fetch(`${COURSE_API_BASE}/`);
+        const res = await fetch(`${ENROLL_COURSE_API}/`);
         const data = await res.json();
         if (!res.ok || !Array.isArray(data)) return;
 
@@ -166,6 +168,11 @@ async function loadEnrollments(status = "", userId = "") {
             const cid = Number(row.course_id);
             const currentStatusLiteral = JSON.stringify(String(row.completion_status || "In Progress"));
             const tr = document.createElement("tr");
+            // CHANGED: the onclick attribute is wrapped in single quotes so the
+            // double quotes produced by JSON.stringify don't end the attribute early.
+            // (JSON.stringify doesn't emit single quotes for these fixed status
+            // values, but escape them anyway for safety.)
+            const safeStatusLiteral = currentStatusLiteral.replace(/'/g, "&#39;");
             tr.innerHTML = `
                 <td>${escapeHtml(row.enrollment_id ?? "-")}</td>
                 <td>${escapeHtml(row.user_id)}</td>
@@ -175,8 +182,8 @@ async function loadEnrollments(status = "", userId = "") {
                 <td>${escapeHtml(row.date_last_active || "")}</td>
                 <td>${escapeHtml(row.date_complete || "-")}</td>
                 <td>
-                    <button type="button" onclick="startEditEnroll(${uid}, ${cid}, ${escapeHtml(currentStatusLiteral)})">Edit Status</button>
-                    <button type="button" onclick="deleteEnroll(${uid}, ${cid})">Delete</button>
+                    <button type="button" onclick='startEditEnroll(${uid}, ${cid}, ${safeStatusLiteral})'>Edit Status</button>
+                    <button type="button" onclick='deleteEnroll(${uid}, ${cid})'>Delete</button>
                 </td>
             `;
             tbody.appendChild(tr);
@@ -318,7 +325,7 @@ async function handleTopicTrendSubmit(e) {
 
         tbody.innerHTML = "";
         if (!Array.isArray(data) || data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3">No completed enrollments found for ${month}/${year}.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="3">No completed enrollments found for ${escapeHtml(month)}/${escapeHtml(year)}.</td></tr>`;
             return;
         }
 

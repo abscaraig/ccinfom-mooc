@@ -4,7 +4,6 @@ from helper import clean_text
 
 course_bp = Blueprint('courses', __name__)
 
-# get distinct fields of study for dropdown
 @course_bp.route('/fields', methods=['GET'])
 def get_fields():
     connection = get_db_connection()
@@ -24,7 +23,6 @@ def get_fields():
         cursor.close()
         connection.close()
 
-# TODO: Fetch all available courses based on field_of_study
 @course_bp.route('/', methods=['GET'])
 def get_all_courses():
     field = clean_text(request.args.get('field_of_study'), title_case=True)
@@ -62,7 +60,6 @@ def get_all_courses():
         cursor.close()
         connection.close()  
 
-# TODO: Fetch details for a specific course by ID
 @course_bp.route('/<int:course_id>', methods=['GET'])
 def get_course_by_id(course_id):
     connection = get_db_connection()
@@ -87,13 +84,11 @@ def get_course_by_id(course_id):
         cursor.close()
         connection.close()
 
-# TODO: Create/Add a new course
 @course_bp.route('/', methods=['POST'])
 def add_course():
     data = request.get_json(silent=True)
 
-    if not data:
-        return jsonify({"error": "Request must be JSON"}), 400
+    if not data: return jsonify({"error": "Request must be JSON"}), 400
 
     raw_uni_id = clean_text(data.get('university_id'), title_case=False)
     university_id = raw_uni_id.upper() if raw_uni_id else ""
@@ -125,8 +120,6 @@ def add_course():
         cursor.close()
         connection.close()
 
-# TODO: Update course information via course_id
-# makes each field optional, with original values as fallbacks
 @course_bp.route('/<int:course_id>', methods=['PUT'])
 def update_course(course_id):
     data = request.get_json(silent=True)
@@ -167,7 +160,6 @@ def update_course(course_id):
         cursor.close()
         connection.close()
 
-# TODO: Remove a course
 @course_bp.route('/<int:course_id>', methods=['DELETE'])
 def delete_course(course_id):
     connection = get_db_connection()
@@ -188,4 +180,5 @@ def delete_course(course_id):
         return jsonify({"error": str(e)}), 500
 
     finally:
+        connection.close()
         cursor.close()

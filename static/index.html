@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOOC Manager — Course Database Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F7F3E8;
+      --surface: #FFFFFF;
+      --surface-alt: #FAF8F3;
+      --ink: #17191C;
+      --ink-strong: #111111;
+      --muted: #5F625C;
+      --border: #111111;
+      --border-soft: #D9D2BE;
+      --accent: #E0A93B;
+      --accent-soft: #F3D98C;
+      --danger: #B42318;
+      --danger-bg: #FDECEA;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    button, .field, .nav-btn {
+      transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--ink-strong);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-wrap: wrap;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      flex: 0 0 250px;
+      width: 250px;
+      background: var(--ink-strong);
+      color: var(--bg);
+      border-right: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      counter-reset: nav-ix;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 16px;
+      border-bottom: 2px solid var(--bg);
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 4px;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+      color: var(--ink-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 17px;
+      line-height: 1.2;
+      text-transform: uppercase;
+      letter-spacing: .02em;
+    }
+
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+    }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      padding: 16px 0 4px;
+    }
+
+    .nav-heading {
+      margin: 0 0 6px;
+      padding: 0 16px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .nav-heading::before { content: "/ "; }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 0;
+      border-top: 1px dashed #3B3B38;
+      background: transparent;
+      color: var(--bg);
+      text-align: left;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-btn:last-child { border-bottom: 1px dashed #3B3B38; }
+
+    .nav-btn .ix {
+      font-family: var(--mono);
+      font-size: 11px;
+      opacity: .7;
+      min-width: 20px;
+    }
+
+    .nav-btn .ix::before {
+      counter-increment: nav-ix;
+      content: counter(nav-ix, decimal-leading-zero);
+    }
+
+    .nav-btn:hover {
+      background: var(--bg);
+      color: var(--ink-strong);
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: var(--ink-strong);
+      font-weight: 600;
+      box-shadow: inset 6px 0 0 var(--bg);
+      padding-left: 22px;
+    }
+
+    .nav-btn.active .label::after { content: "  ->"; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-top: 2px solid var(--bg);
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--ink-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1 1 540px;
+      min-width: 0;
+      padding: 28px 32px 64px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .eyebrow {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      font-family: var(--sans);
+      letter-spacing: -0.02em;
+    }
+
+    h1 { font-size: 30px; line-height: 1.2; font-weight: 700; }
+    h2 { font-size: 18px; line-height: 1.3; font-weight: 700; }
+    h3 { font-size: 14px; line-height: 1.3; font-weight: 600; }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      box-shadow: 4px 4px 0 var(--border);
+    }
+
+    .card-pad { padding: 18px 20px; }
+
+    .btn {
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 4px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 3px 3px 0 var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--border);
+      background: var(--accent-soft);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--ink-strong);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .inline-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 150px;
+      flex: 1 1 170px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #4B4E49;
+    }
+
+    .field {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      font-size: 14px;
+    }
+
+    .field:focus {
+      box-shadow: 3px 3px 0 var(--accent);
+      outline: none;
+    }
+
+    .status-msg {
+      margin: 10px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 18px;
+    }
+
+    .result-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-soft);
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #4B4E49;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border-soft);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 16px;
+      border-bottom: 1px solid #EFECE4;
+      vertical-align: middle;
+    }
+
+    td button {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 4px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+
+    td button:hover {
+      background: var(--accent-soft);
+    }
+
+    tr:hover td { background: #FFF1CC; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 760px) {
+      .sidebar {
+        position: static;
+        height: auto;
+        width: 100%;
+        flex: 1 1 100%;
+        border-right: 0;
+        border-bottom: 2px solid var(--border);
+      }
+      .main { padding: 20px 16px 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="sidebar" aria-label="Main">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"></path><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"></path></svg>
+        </div>
+        <div>
+          <div class="brand-title">MOOC Manager</div>
+          <div class="brand-sub">Course database console</div>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-heading">Overview</p>
+        <button type="button" class="nav-btn active" data-section="dashboard"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Dashboard</span></button>
+        <button type="button" class="nav-btn" data-section="schema"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Database Schema</span></button>
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-heading">Records</p>
+        <button type="button" class="nav-btn" data-section="users"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Users</span></button>
+        <button type="button" class="nav-btn" data-section="unis"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Host Universities</span></button>
+        <button type="button" class="nav-btn" data-section="courses"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Course Offerings</span></button>
+        <button type="button" class="nav-btn" data-section="enrolls"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Enrollments</span></button>
+      </div>
+
+      <!-- Reports navigation commented out for now
+      <div class="nav-group">
+        <p class="nav-heading">Reports</p>
+        <button type="button" class="nav-btn" data-section="reports"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Reports</span></button>
+      </div>
+      -->
+
+      <div class="sidebar-footer">
+        <div class="avatar" aria-hidden="true">AD</div>
+        <div>
+          <div style="font-weight:600;font-size:13px">Administrator</div>
+          <div style="font-size:12px;color:#BDB8AA">Admin · Full access</div>
+        </div>
+      </div>
+    </nav>
+
+    <main class="main">
+      <div class="container">
+        <!-- DASHBOARD -->
+        <section id="sec-dashboard" style="display:flex;flex-direction:column;gap:16px">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Overview</p>
+              <h1>MOOC Management Console</h1>
+              <p class="eyebrow">Manage users, host universities, course offerings, and enrollments.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card card-pad">
+              <h2>Users</h2>
+              <p class="eyebrow" style="margin:6px 0 12px">Create, search, filter, update, and delete learner records.</p>
+              <button type="button" class="btn btn-primary" onclick="showSection('users')">Manage Users</button>
+            </div>
+            <div class="card card-pad">
+              <h2>Host Universities</h2>
+              <p class="eyebrow" style="margin:6px 0 12px">Add partner universities and filter by municipality or region.</p>
+              <button type="button" class="btn btn-primary" onclick="showSection('unis')">Manage Universities</button>
+            </div>
+            <div class="card card-pad">
+              <h2>Course Offerings</h2>
+              <p class="eyebrow" style="margin:6px 0 12px">Publish courses and filter by field of study or university.</p>
+              <button type="button" class="btn btn-primary" onclick="showSection('courses')">Manage Courses</button>
+            </div>
+            <div class="card card-pad">
+              <h2>Enrollments</h2>
+              <p class="eyebrow" style="margin:6px 0 12px">Enroll learners, filter by user or status, and update progress.</p>
+              <button type="button" class="btn btn-primary" onclick="showSection('enrolls')">Manage Enrollments</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCHEMA -->
+        <section id="sec-schema" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Overview</p>
+              <h1>Database Schema</h1>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card card-pad">
+              <h2>user</h2>
+              <p class="eyebrow"><code>user_id</code> (PK), <code>first_name</code>, <code>last_name</code>, <code>date_registered</code></p>
+            </div>
+            <div class="card card-pad">
+              <h2>university</h2>
+              <p class="eyebrow"><code>university_id</code> (PK), <code>university_name</code>, <code>municipality</code>, <code>region</code></p>
+            </div>
+            <div class="card card-pad">
+              <h2>course</h2>
+              <p class="eyebrow"><code>course_id</code> (PK), <code>university_id</code> (FK), <code>course_title</code>, <code>field_of_study</code>, <code>date_published</code>, <code>date_last_updated</code></p>
+            </div>
+            <div class="card card-pad">
+              <h2>enrollment</h2>
+              <p class="eyebrow"><code>enrollment_id</code> (PK), <code>user_id</code> (FK), <code>course_id</code> (FK), <code>completion_status</code>, <code>date_enrolled</code>, <code>date_last_active</code>, <code>date_complete</code></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- USERS -->
+        <section id="sec-users" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Records</p>
+              <h1>Users</h1>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <h2 style="margin-bottom:10px">Add / Edit User</h2>
+            <form id="user-form" class="inline-form">
+              <input type="hidden" id="edit-user-id" />
+              <div class="field-group">
+                <label class="field-label" for="new-user-id">User ID (optional on add)</label>
+                <input type="number" id="new-user-id" class="field" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="first-name">First Name *</label>
+                <input type="text" id="first-name" class="field" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="last-name">Last Name *</label>
+                <input type="text" id="last-name" class="field" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="date-registered">Date Registered</label>
+                <input type="date" id="date-registered" class="field" />
+              </div>
+              <button type="submit" class="btn btn-primary">Save User</button>
+              <button type="button" id="cancel-edit-btn" class="btn">Cancel</button>
+            </form>
+            <p id="user-status-message" class="status-msg"></p>
+          </div>
+
+          <div class="grid-2">
+            <div class="card card-pad">
+              <h2 style="margin-bottom:10px">Filter Users</h2>
+              <form id="user-filter-form" class="inline-form">
+                <div class="field-group">
+                  <label class="field-label" for="filter-month">Month</label>
+                  <select id="filter-month" class="field">
+                    <option value="">All Months</option>
+                    <option value="1">January</option><option value="2">February</option>
+                    <option value="3">March</option><option value="4">April</option>
+                    <option value="5">May</option><option value="6">June</option>
+                    <option value="7">July</option><option value="8">August</option>
+                    <option value="9">September</option><option value="10">October</option>
+                    <option value="11">November</option><option value="12">December</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="filter-year">Year</label>
+                  <select id="filter-year" class="field">
+                    <option value="">All Years</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn">Filter</button>
+                <button type="button" id="reset-filter-btn" class="btn">Reset</button>
+              </form>
+            </div>
+
+            <div class="card card-pad">
+              <h2 style="margin-bottom:10px">Lookup User by ID</h2>
+              <form id="user-search-form" class="inline-form">
+                <div class="field-group">
+                  <label class="field-label" for="search-user-id">User ID</label>
+                  <input type="number" id="search-user-id" class="field" required />
+                </div>
+                <button type="submit" class="btn">Lookup</button>
+              </form>
+              <div id="single-user-result" class="result-box">Enter a user ID to view details.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>First Name</th>
+                    <th>Last Name</th>
+                    <th>Date Registered</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="user-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- HOST UNIVERSITIES -->
+        <section id="sec-unis" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Records</p>
+              <h1>Host Universities</h1>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <h2 style="margin-bottom:10px">Add / Edit University</h2>
+            <form id="uni-form" class="inline-form">
+              <input type="hidden" id="edit-uni-id" />
+              <div class="field-group">
+                <label class="field-label" for="university-id">University ID *</label>
+                <input type="text" id="university-id" maxlength="6" class="field" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="university-name">University Name *</label>
+                <input type="text" id="university-name" class="field" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="municipality">Municipality *</label>
+                <input type="text" id="municipality" class="field" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="region">Region *</label>
+                <input type="text" id="region" class="field" required />
+              </div>
+              <button type="submit" class="btn btn-primary">Save University</button>
+              <button type="button" id="cancel-uni-edit-btn" class="btn">Cancel</button>
+            </form>
+            <p id="uni-status-message" class="status-msg"></p>
+          </div>
+
+          <div class="grid-2">
+            <div class="card card-pad">
+              <h2 style="margin-bottom:10px">Filter Universities</h2>
+              <form id="uni-filter-form" class="inline-form">
+                <div class="field-group">
+                  <label class="field-label" for="filter-municipality">Municipality</label>
+                  <select id="filter-municipality" class="field">
+                    <option value="">All Municipalities</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="filter-region">Region</label>
+                  <select id="filter-region" class="field">
+                    <option value="">All Regions</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn">Filter</button>
+                <button type="button" id="reset-uni-filter-btn" class="btn">Reset</button>
+              </form>
+            </div>
+
+            <div class="card card-pad">
+              <h2 style="margin-bottom:10px">Lookup University by ID</h2>
+              <form id="uni-search-form" class="inline-form">
+                <div class="field-group">
+                  <label class="field-label" for="search-uni-id">University ID</label>
+                  <input type="text" id="search-uni-id" class="field" required />
+                </div>
+                <button type="submit" class="btn">Lookup</button>
+              </form>
+              <div id="single-uni-result" class="result-box">Enter a university ID to view details.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Uni ID</th>
+                    <th>University Name</th>
+                    <th>Municipality</th>
+                    <th>Region</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="uni-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- COURSE OFFERINGS -->
+        <section id="sec-courses" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Records</p>
+              <h1>Course Offerings</h1>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <h2 style="margin-bottom:10px">Add / Edit Course</h2>
+            <form id="course-form" class="inline-form">
+              <input type="hidden" id="edit-course-id" />
+              <div class="field-group">
+                <label class="field-label" for="course-title">Course Title *</label>
+                <input type="text" id="course-title" class="field" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="field-of-study">Field of Study *</label>
+                <input type="text" id="field-of-study" class="field" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="course-university-id">Host University *</label>
+                <select id="course-university-id" class="field" required>
+                  <option value="">Select University</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Save Course</button>
+              <button type="button" id="cancel-course-edit-btn" class="btn">Cancel</button>
+            </form>
+            <p id="course-status-message" class="status-msg"></p>
+          </div>
+
+          <div class="grid-2">
+            <div class="card card-pad">
+              <h2 style="margin-bottom:10px">Filter Courses</h2>
+              <form id="course-filter-form" class="inline-form">
+                <div class="field-group">
+                  <label class="field-label" for="filter-field-of-study">Field of Study</label>
+                  <select id="filter-field-of-study" class="field">
+                    <option value="">All Fields of Study</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="filter-university-id">University</label>
+                  <select id="filter-university-id" class="field">
+                    <option value="">All Universities</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn">Filter</button>
+                <button type="button" id="reset-course-filter-btn" class="btn">Reset</button>
+              </form>
+            </div>
+
+            <div class="card card-pad">
+              <h2 style="margin-bottom:10px">Lookup Course by ID</h2>
+              <form id="course-search-form" class="inline-form">
+                <div class="field-group">
+                  <label class="field-label" for="search-course-id">Course ID</label>
+                  <input type="number" id="search-course-id" class="field" required />
+                </div>
+                <button type="submit" class="btn">Lookup</button>
+              </form>
+              <div id="single-course-result" class="result-box">Enter a course ID to view details.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Course Title</th>
+                    <th>Field of Study</th>
+                    <th>University</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="course-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENROLLMENTS -->
+        <section id="sec-enrolls" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Records</p>
+              <h1>Enrollments</h1>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <h2 style="margin-bottom:10px">Add Enrollment / Update Status</h2>
+            <form id="enroll-form" class="inline-form">
+              <input type="hidden" id="edit-enroll-mode" />
+              <div class="field-group">
+                <label class="field-label" for="enroll-user-id">User *</label>
+                <select id="enroll-user-id" class="field" required>
+                  <option value="">Select User</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="enroll-course-id">Course *</label>
+                <select id="enroll-course-id" class="field" required>
+                  <option value="">Select Course</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="enroll-status">Status *</label>
+                <select id="enroll-status" class="field" required>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Dropped">Dropped</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Save Enrollment</button>
+              <button type="button" id="cancel-enroll-edit-btn" class="btn">Cancel</button>
+            </form>
+            <p id="enroll-status-message" class="status-msg"></p>
+          </div>
+
+          <div class="card card-pad">
+            <h2 style="margin-bottom:10px">Filter Enrollments</h2>
+            <form id="enroll-filter-form" class="inline-form">
+              <div class="field-group">
+                <label class="field-label" for="filter-enroll-user-id">User</label>
+                <select id="filter-enroll-user-id" class="field">
+                  <option value="">All Users</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="filter-enroll-status">Status</label>
+                <select id="filter-enroll-status" class="field">
+                  <option value="">All Statuses</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Dropped">Dropped</option>
+                </select>
+              </div>
+              <button type="submit" class="btn">Filter</button>
+              <button type="button" id="reset-enroll-filter-btn" class="btn">Reset</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Enroll ID</th>
+                    <th>User ID</th>
+                    <th>Course ID</th>
+                    <th>Status</th>
+                    <th>Enrolled</th>
+                    <th>Last Active</th>
+                    <th>Completed</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="enroll-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- REPORTS SECTION COMMENTED OUT FOR NOW
+        <section id="sec-reports" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Reports</p>
+              <h1>Reports</h1>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <h2 style="margin-bottom:10px">Course Completion Report</h2>
+            <form id="completion-report-form" class="inline-form">
+              <div class="field-group" style="max-width:200px">
+                <label class="field-label" for="report-year">Year</label>
+                <select id="report-year" class="field" required></select>
+              </div>
+              <button type="submit" class="btn btn-primary">Run Completion Report</button>
+            </form>
+            <div class="table-wrap" style="margin-top:12px">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Course ID</th>
+                    <th>Course Title</th>
+                    <th>Total Completed</th>
+                  </tr>
+                </thead>
+                <tbody id="completion-report-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <h2 style="margin-bottom:10px">Topic Trend Report</h2>
+            <form id="topic-trend-form" class="inline-form">
+              <div class="field-group" style="max-width:200px">
+                <label class="field-label" for="trend-month">Month</label>
+                <select id="trend-month" class="field" required>
+                  <option value="1">January</option><option value="2">February</option>
+                  <option value="3">March</option><option value="4">April</option>
+                  <option value="5">May</option><option value="6">June</option>
+                  <option value="7">July</option><option value="8">August</option>
+                  <option value="9">September</option><option value="10">October</option>
+                  <option value="11">November</option><option value="12">December</option>
+                </select>
+              </div>
+              <div class="field-group" style="max-width:200px">
+                <label class="field-label" for="trend-year">Year</label>
+                <select id="trend-year" class="field" required></select>
+              </div>
+              <button type="submit" class="btn btn-primary">Run Topic Trend Report</button>
+            </form>
+            <div class="table-wrap" style="margin-top:12px">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Course ID</th>
+                    <th>Course Title</th>
+                    <th>Completions</th>
+                  </tr>
+                </thead>
+                <tbody id="topic-trend-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        -->
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const SECTIONS = ["dashboard", "schema", "users", "unis", "courses", "enrolls"];
+
+    function showSection(name) {
+      if (!SECTIONS.includes(name)) return;
+      SECTIONS.forEach((sec) => {
+        document.getElementById(`sec-${sec}`).classList.toggle("hidden", sec !== name);
+      });
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.section === name);
+      });
+    }
+
+    document.querySelectorAll(".nav-btn[data-section]").forEach((btn) => {
+      btn.addEventListener("click", () => showSection(btn.dataset.section));
+    });
+  </script>
+
+  <script src="./user.js"></script>
+  <script src="./uni.js"></script>
+  <script src="./course.js"></script>
+  <script src="./enroll.js"></script>
+</body>
+</html>

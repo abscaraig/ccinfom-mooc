@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const cancelEditBtn = document.getElementById("cancel-edit-btn");
     if (cancelEditBtn) {
         cancelEditBtn.addEventListener("click", resetUserForm);
+        cancelEditBtn.style.display = "none";
     }
 
     // Filter Users by Month & Year
@@ -137,10 +138,61 @@ async function handleSearchUserById(e) {
     }
 }
 
+// 3. LOAD USER INTO FORM FOR EDITING
+async function startEditUser(userId) {
+    try {
+        const res = await fetch(`${USER_API_BASE}/${encodeURIComponent(userId)}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+            showUserMessage(data.error || "Failed to load user for editing.", true);
+            return;
+        }
+
+        const editIdInput = document.getElementById("edit-user-id");
+        if (editIdInput) editIdInput.value = data.user_id;
+
+        const manualIdInput = document.getElementById("new-user-id");
+        if (manualIdInput) {
+            manualIdInput.value = data.user_id;
+            manualIdInput.disabled = true;
+        }
+
+        const firstNameInput = document.getElementById("first-name");
+        if (firstNameInput) firstNameInput.value = data.first_name || "";
+
+        const lastNameInput = document.getElementById("last-name");
+        if (lastNameInput) lastNameInput.value = data.last_name || "";
+
+        const dateInput = document.getElementById("date-registered");
+        if (dateInput) dateInput.value = data.date_registered || "";
+
+        const cancelBtn = document.getElementById("cancel-edit-btn");
+        if (cancelBtn) cancelBtn.style.display = "inline-block";
+    } catch (err) {
+        showUserMessage("Network error while loading user details.", true);
+    }
+}
+
+function resetUserForm() {
+    const form = document.getElementById("user-form");
+    if (form) form.reset();
+
+    const editIdInput = document.getElementById("edit-user-id");
+    if(editIdInput) editIdInput.value = "";
+
+    const manualIdInput = document.getElementById("new-user-id");
+    if (manualIdInput) manualIdInput.disabled = false;
+
+    const cancelBtn = document.getElementById("cancel-edit-btn");
+    if (cancelBtn) cancelBtn.style.display = "none"
+}
+
 // 3. ADD OR UPDATE USER
 async function handleUserFormSubmit(e) {
     e.preventDefault();
-    const userId = document.getElementById("edit-user-id").value;
+    const editIdInput = document.getElementById("edit-user-id");
+    const userId = editIdInput ? editIdInput.value.trim() : "";
     const manualUserIdInput = document.getElementById("new-user-id");
     const manualUserId = manualUserIdInput ? manualUserIdInput.value.trim() : "";
     const firstName = document.getElementById("first-name").value.trim();
@@ -148,14 +200,16 @@ async function handleUserFormSubmit(e) {
     const dateRegistered = document.getElementById("date-registered").value;
 
     const isEdit = Boolean(userId);
-    const url = isEdit ? `${USER_API_BASE}/${userId}` : `${USER_API_BASE}/`;
+    const url = isEdit ? `${USER_API_BASE}/${encodeURIComponent(userId)}` : `${USER_API_BASE}/`;
     const method = isEdit ? "PUT" : "POST";
 
     const payload = {
         first_name: firstName,
-        last_name: lastName,
-        date_registered: dateRegistered
+        last_name: lastName
     };
+    if (dateRegistered) {
+        payload.date_registered = dateRegistered;
+    }
     if (!isEdit && manualUserId) {
         payload.user_id = manualUserId;
     }
@@ -186,7 +240,7 @@ async function deleteUser(userId) {
     if (!confirm(`Are you sure you want to delete User ID ${userId}?`)) return;
 
     try {
-        const res = await fetch(`${USER_API_BASE}/${userId}`, { method: "DELETE" });
+        const res = await fetch(`${USER_API_BASE}/${encodeURIComponent(userId)}`, { method: "DELETE" });
         const data = await res.json();
 
         if (!res.ok) {

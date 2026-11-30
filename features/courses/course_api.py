@@ -15,11 +15,11 @@ def get_fields():
         rows = cursor.fetchall()
 
         fields = [row['field_of_study'] for row in rows]
-        return jsonify(fields),200
-    
+        return jsonify(fields), 200
+
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-    
+
     finally:
         cursor.close()
         connection.close()
@@ -27,44 +27,49 @@ def get_fields():
 # TODO: Fetch all available courses based on field_of_study
 @course_bp.route('/', methods=['GET'])
 def get_all_courses():
-    # 1. Connect to MySQL server using get_db_connection()
     field = clean_text(request.args.get('field_of_study'), title_case=True)
+    raw_uni_id = clean_text(request.args.get('university_id'), title_case=False)
+    university_id = raw_uni_id.upper() if raw_uni_id else ""
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
     try:
-        # 2. Execute SQL query
+        query = "SELECT * FROM course WHERE 1=1"
+        params = []
+
         if field:
-            query = "SELECT * FROM course WHERE field_of_study = %s"
-            cursor.execute(query, (field,))
-        else:
-            query = "SELECT * FROM course"
-            cursor.execute(query)
+            query += " AND field_of_study = %s"
+            params.append(field)
+
+        if university_id:
+            query += " AND UPPER(university_id) = %s"
+            params.append(university_id)
+
+        query += " ORDER BY course_id ASC"
+        cursor.execute(query, tuple(params))
 
         records = cursor.fetchall()
         for row in records:
-            for field in ('date_published', 'date_last_updated'):
-                if row.get(field) is not None:
-                    row[field] = str(row[field])
-        return jsonify(records),200 # 4. Return JSON response
-    
+            for date_field in ('date_published', 'date_last_updated'):
+                if row.get(date_field) is not None:
+                    row[date_field] = str(row[date_field])
+        return jsonify(records), 200
+
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-    finally:  # 3. Close database connection
+    finally:
         cursor.close()
-        connection.close()    
+        connection.close()  
 
 # TODO: Fetch details for a specific course by ID
 @course_bp.route('/<int:course_id>', methods=['GET'])
 def get_course_by_id(course_id):
-    # 1. Connect to MySQL server using get_db_connection()
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
     try:
-        # 2. Execute SQL query
         query = "SELECT * FROM course WHERE course_id = %s"
-        cursor.execute(query,(course_id,))
+        cursor.execute(query, (course_id,))
         record = cursor.fetchone()
 
         if record:
@@ -74,11 +79,11 @@ def get_course_by_id(course_id):
             return jsonify(record), 200
         else:
             return jsonify({"error": "Course not found"}), 404
-        
+
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-    finally:  # 3. Close database connection
+    finally:
         cursor.close()
         connection.close()
 
@@ -88,9 +93,10 @@ def add_course():
     data = request.get_json(silent=True)
 
     if not data:
-        return jsonify({"error": "Request must be JSON"}),400
+        return jsonify({"error": "Request must be JSON"}), 400
 
-    university_id = clean_text(data.get('university_id'), title_case=False)
+    raw_uni_id = clean_text(data.get('university_id'), title_case=False)
+    university_id = raw_uni_id.upper() if raw_uni_id else ""
     course_title = clean_text(data.get('course_title'), title_case=False)
     field_of_study = clean_text(data.get('field_of_study'), title_case=True)
 
@@ -109,11 +115,12 @@ def add_course():
         connection.commit()
 
         new_id = cursor.lastrowid
-        return jsonify({"message": "Course created successfully!", "course_id": new_id}),201
+        return jsonify({"message": "Course created successfully!", "course_id": new_id}), 201
 
     except Exception as e:
+        connection.rollback()
         return jsonify({"error": str(e)}), 500
-        
+
     finally:
         cursor.close()
         connection.close()
@@ -125,36 +132,37 @@ def update_course(course_id):
     data = request.get_json(silent=True)
 
     if not data:
-        return jsonify({"error": "Request must be JSON"}),400
+        return jsonify({"error": "Request must be JSON"}), 400
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
     try:
-        # verify if course exists
         query = "SELECT * FROM course WHERE course_id = %s"
         cursor.execute(query, (course_id,))
         existing = cursor.fetchone()
 
         if not existing:
-            return jsonify({"error": "Course not found"}),404
-        else: # use new values if provided, otherwise keep original values
-            university_id = clean_text(data.get('university_id'), title_case=False) or existing['university_id']
-            course_title = clean_text(data.get('course_title'), title_case=False) or existing['course_title']
-            field_of_study = clean_text(data.get('field_of_study'), title_case=True) or existing['field_of_study']
+            return jsonify({"error": "Course not found"}), 404
 
-            query = """
-                UPDATE course
-                SET university_id = %s, course_title = %s, field_of_study = %s, date_last_updated = NOW()
-                WHERE course_id = %s
-            """
-            cursor.execute(query, (university_id, course_title, field_of_study, course_id))
-            connection.commit()
+        raw_uni_id = clean_text(data.get('university_id'), title_case=False)
+        university_id = raw_uni_id.upper() if raw_uni_id else existing['university_id']
+        course_title = clean_text(data.get('course_title'), title_case=False) or existing['course_title']
+        field_of_study = clean_text(data.get('field_of_study'), title_case=True) or existing['field_of_study']
 
-            return jsonify({"message": "Course updated successfully"}), 200
+        query = """
+            UPDATE course
+            SET university_id = %s, course_title = %s, field_of_study = %s, date_last_updated = NOW()
+            WHERE course_id = %s
+        """
+        cursor.execute(query, (university_id, course_title, field_of_study, course_id))
+        connection.commit()
+
+        return jsonify({"message": "Course updated successfully"}), 200
 
     except Exception as e:
+        connection.rollback()
         return jsonify({"error": str(e)}), 500
-            
+
     finally:
         cursor.close()
         connection.close()
@@ -172,12 +180,12 @@ def delete_course(course_id):
 
         if cursor.rowcount == 0:
             return jsonify({"error": "Course not found"}), 404
-        else: 
+        else:
             return jsonify({"message": "Course deleted successfully"}), 200
 
     except Exception as e:
+        connection.rollback()
         return jsonify({"error": str(e)}), 500
-    
+
     finally:
         cursor.close()
-        connection.close()

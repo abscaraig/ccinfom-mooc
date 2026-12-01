@@ -40,7 +40,7 @@ def get_user_enrollments(user_id):
         query = "SELECT * FROM enrollment WHERE user_id = %s"
         cursor.execute(query, (user_id,))
         records = cursor.fetchall()
-        stringify_dates(records), DATE_FIELDS
+        stringify_dates(records, DATE_FIELDS) 
         return jsonify(records), 200
 
     except Exception as e:

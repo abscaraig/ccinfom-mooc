@@ -5,14 +5,11 @@ from helper import clean_text
 
 uni_bp = Blueprint('universities', __name__)
 
-# TODO: Fetch universities for dropdown
 @uni_bp.route('/filters',methods=['GET'])
 def get_university_filters():
-    # 1. Connect to MySQL server using get_db_connection()
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
-
-    try: # 2. Execute SQL query
+    try:
         cursor.execute("SELECT DISTINCT municipality FROM university ORDER BY municipality ASC")
         municipalities = [row['municipality'] for row in cursor.fetchall()]
 
@@ -24,14 +21,13 @@ def get_university_filters():
             "regions": regions
         }), 200
 
-    except mysql.connector.Error as err:
-        return jsonify({"error": f"Database error: {err}"}), 500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
-    finally: # 3. Close database connection
+    finally:
         cursor.close()
         connection.close()
 
-# TODO: List all universities or filter by municipality and/or region
 @uni_bp.route('/', methods=['GET'])
 def get_all_universities():
     municipality = clean_text(request.args.get('municipality'), title_case=True)
@@ -39,7 +35,6 @@ def get_all_universities():
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
-
     try:
         query = """
             SELECT university_id, university_name, municipality, region
@@ -58,43 +53,40 @@ def get_all_universities():
 
         query += " ORDER BY university_name ASC"
         cursor.execute(query, params)
-        universities = cursor.fetchall()
-        return jsonify(universities), 200
+        return jsonify(cursor.fetchall()), 200
 
-    except mysql.connector.Error as err:
-        return jsonify({"error": f"Database error: {err}"}), 500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
     finally:
         cursor.close()
         connection.close()
     
-# TODO: Get details for a specific university by ID
 @uni_bp.route('/<string:university_id>', methods=['GET'])
 def get_university_by_id(university_id):
-    uni_key = (clean_text(university_id, title_case=False) or "").upper()
+    uni_id = (clean_text(university_id, title_case=False) or "").upper()
 
-    # 1. Connect to MySQL server using get_db_connection()
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    try: # 2. Execute SQL query
+    try:
         query = """
             SELECT university_id, university_name, municipality, region
             FROM university
             WHERE UPPER(university_id) = %s
         """
-        cursor.execute(query, (uni_key,))
+        cursor.execute(query, (uni_id,))
         university = cursor.fetchone()
 
-        if university: # 4. Return JSON response
+        if university:
             return jsonify(university), 200
         else:
             return jsonify({"error": "University not found"}), 404
 
-    except mysql.connector.Error as err:
-        return jsonify({"error": f"Database error: {err}"}),500
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
-    finally: # 3. Close database connection
+    finally:
         cursor.close()
         connection.close()
 
@@ -117,12 +109,8 @@ def add_university():
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
-
     try:
-        cursor.execute(
-            "SELECT university_id FROM university WHERE UPPER(university_id) = %s",
-            (university_id,)
-            )
+        cursor.execute("SELECT university_id FROM university WHERE UPPER(university_id) = %s", (university_id,))
         if cursor.fetchone():
             return jsonify({"error": "University ID already exists"}), 409
 
@@ -150,22 +138,18 @@ def add_university():
         cursor.close()
         connection.close()
 
-# TODO: Update university details by ID
 @uni_bp.route('/<string:university_id>', methods=['PUT'])
 def update_university(university_id):
     data = request.get_json(silent=True)
     if not data: return jsonify({"error": "Request must be JSON"}),400
 
-    uni_key = (clean_text(university_id, title_case=False) or "").upper()
+    uni_id = (clean_text(university_id, title_case=False) or "").upper()
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     try:
-        cursor.execute(
-            "SELECT * FROM university WHERE UPPER(university_id) = %s",
-            (uni_key,)
-        )
+        cursor.execute("SELECT * FROM university WHERE UPPER(university_id) = %s", (uni_id,))
         existing = cursor.fetchone()
 
         if not existing: return jsonify({"error": "University not found"}), 404
@@ -190,26 +174,24 @@ def update_university(university_id):
             "university_id": existing['university_id']
         }), 200
 
-    except mysql.connector.Error as err:
+    except Exception as e:
         connection.rollback()
-        return jsonify({"error": f"Database error: {err}"}), 500
+        return jsonify({"error": str(e)}), 400
 
     finally:
         cursor.close()
         connection.close()
 
-# TODO: Remove a university partner by ID
 @uni_bp.route('/<string:university_id>', methods=['DELETE'])
 def delete_university(university_id):
-    uni_key = (clean_text(university_id, title_case=False) or "").upper()
+    uni_id = (clean_text(university_id, title_case=False) or "").upper()
     
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
-
     try:
         cursor.execute(
             "SELECT university_id FROM university WHERE UPPER(university_id) = %s",
-            (uni_key,)
+            (uni_id,)
         )
         existing = cursor.fetchone()
         if not existing: return jsonify({"error": "University not found"}), 404
@@ -221,18 +203,14 @@ def delete_university(university_id):
         num_rows = cursor.fetchone()
         if num_rows and num_rows['course_count'] > 0:
             return jsonify({"error": "Cannot delete university because it has existing course offerings"}), 400
+        else:
+            cursor.execute("DELETE FROM university WHERE university_id = %s", existing['university_id'],)
+            connection.commit()
+            return jsonify({"message": "University deleted successfully"}), 200
 
-        cursor.execute(
-            "DELETE FROM university WHERE university_id = %s",
-            (existing['university_id'],)
-        )
-        connection.commit()
-
-        return jsonify({"message": "University deleted successfully"}), 200
-
-    except mysql.connector.Error as err:
+    except Exception as e:
         connection.rollback()
-        return jsonify({"error": f"Database error: {err}"}), 500
+        return jsonify({"error": str(e)}), 400
     
     finally:
         cursor.close()

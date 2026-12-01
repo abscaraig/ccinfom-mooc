@@ -1,5 +1,3 @@
-// CHANGED: constants renamed so they no longer collide with user.js / course.js
-// when several scripts are loaded on the same page.
 const ENROLL_API_BASE = "/api/enrollments";
 const ENROLL_USER_API = "/api/users";
 const ENROLL_COURSE_API = "/api/courses";
@@ -9,47 +7,30 @@ document.addEventListener("DOMContentLoaded", () => {
     loadEnrollmentDropdowns();
     loadEnrollments();
 
-    // Form submit for Add Enrollment / Update Enrollment Status
-    const enrollForm = document.getElementById("enroll-form");
-    if (enrollForm) {
-        enrollForm.addEventListener("submit", handleEnrollFormSubmit);
-    }
+    document.getElementById("enroll-form")?.addEventListener("submit", handleEnrollFormSubmit);
 
-    // Cancel Edit button
     const cancelEditBtn = document.getElementById("cancel-enroll-edit-btn");
     if (cancelEditBtn) {
         cancelEditBtn.addEventListener("click", resetEnrollForm);
         cancelEditBtn.style.display = "none";
     }
 
-    // Filter Enrollments by Status (and optional User ID via /user/<user_id>)
-    const filterForm = document.getElementById("enroll-filter-form");
-    if (filterForm) {
-        filterForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            const userId = document.getElementById("filter-enroll-user-id")?.value || "";
-            const status = document.getElementById("filter-enroll-status")?.value || "";
-            loadEnrollments(status, userId);
-        });
-    }
+    document.getElementById("enroll-filter-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const userId = document.getElementById("filter-enroll-user-id")?.value || "";
+        const status = document.getElementById("filter-enroll-status")?.value || "";
+        loadEnrollments(status, userId);
+    });
 
-    // Reset Filter button
-    const resetFilterBtn = document.getElementById("reset-enroll-filter-btn");
-    if (resetFilterBtn) {
-        resetFilterBtn.addEventListener("click", () => {
-            const userSelect = document.getElementById("filter-enroll-user-id");
-            const statusSelect = document.getElementById("filter-enroll-status");
-            if (userSelect) userSelect.value = "";
-            if (statusSelect) statusSelect.value = "";
-            loadEnrollments();
-        });
-    }
+    document.getElementById("reset-enroll-filter-btn")?.addEventListener("click", () => {
+        const userSelect = document.getElementById("filter-enroll-user-id");
+        const statusSelect = document.getElementById("filter-enroll-status");
+        if (userSelect) userSelect.value = "";
+        if (statusSelect) statusSelect.value = "";
+        loadEnrollments();
+    });
 
-    // Topic Trend Report form
-    const trendForm = document.getElementById("topic-trend-form");
-    if (trendForm) {
-        trendForm.addEventListener("submit", handleTopicTrendSubmit);
-    }
+    document.getElementById("topic-trend-form")?.addEventListener("submit", handleTopicTrendSubmit);
 });
 
 function populateTrendYearDropdown() {
@@ -64,7 +45,20 @@ function populateTrendYearDropdown() {
     }
 }
 
-// 1. FETCH & POPULATE USER AND COURSE DROPDOWNS
+function fillSelect(selectEl, items, defaultText, formatOption) {
+    if (!selectEl) return;
+    const prev = selectEl.value;
+    selectEl.innerHTML = `<option value="">${defaultText}</option>`;
+    items.forEach((item) => {
+        const optData = formatOption(item);
+        const option = document.createElement("option");
+        option.value = optData.value;
+        option.textContent = optData.label;
+        selectEl.appendChild(option);
+    });
+    selectEl.value = prev;
+}
+
 async function loadEnrollmentDropdowns() {
     await Promise.all([loadUserDropdowns(), loadCourseDropdowns()]);
 }
@@ -79,31 +73,14 @@ async function loadUserDropdowns() {
         const data = await res.json();
         if (!res.ok || !Array.isArray(data)) return;
 
-        if (formUserSelect) {
-            const currentVal = formUserSelect.value;
-            formUserSelect.innerHTML = `<option value="">Select User</option>`;
-            data.forEach((user) => {
-                const option = document.createElement("option");
-                option.value = user.user_id;
-                option.textContent = `#${user.user_id} — ${user.first_name} ${user.last_name}`;
-                formUserSelect.appendChild(option);
-            });
-            formUserSelect.value = currentVal;
-        }
+        const mapUser = (u) => ({
+            value: u.user_id,
+            label: `#${u.user_id} — ${u.first_name} ${u.last_name}`
+        });
 
-        if (filterUserSelect) {
-            const currentVal = filterUserSelect.value;
-            filterUserSelect.innerHTML = `<option value="">All Users</option>`;
-            data.forEach((user) => {
-                const option = document.createElement("option");
-                option.value = user.user_id;
-                option.textContent = `#${user.user_id} — ${user.first_name} ${user.last_name}`;
-                filterUserSelect.appendChild(option);
-            });
-            filterUserSelect.value = currentVal;
-        }
+        fillSelect(formUserSelect, data, "Select User", mapUser);
+        fillSelect(filterUserSelect, data, "All Users", mapUser);
     } catch (err) {
-        // Non-blocking if dropdowns aren't rendered yet
     }
 }
 
@@ -116,35 +93,60 @@ async function loadCourseDropdowns() {
         const data = await res.json();
         if (!res.ok || !Array.isArray(data)) return;
 
-        const currentVal = formCourseSelect.value;
-        formCourseSelect.innerHTML = `<option value="">Select Course</option>`;
-        data.forEach((course) => {
-            const option = document.createElement("option");
-            option.value = course.course_id;
-            option.textContent = `#${course.course_id} — ${course.course_title}`;
-            formCourseSelect.appendChild(option);
-        });
-        formCourseSelect.value = currentVal;
+        fillSelect(formCourseSelect, data, "Select Course", (c) => ({
+            value: c.course_id,
+            label: `#${c.course_id} — ${c.course_title}`
+        }));
     } catch (err) {
-        // Non-blocking if dropdowns aren't rendered yet
     }
 }
 
-// 2. FETCH & RENDER ENROLLMENTS (Optional status & userId)
+function buildEnrollUrl(status, userId) {
+    if (userId.trim()) {
+        return `${ENROLL_API_BASE}/user/${encodeURIComponent(userId.trim())}`;
+    }
+    if (status.trim()) {
+        const params = new URLSearchParams({ status: status.trim() });
+        return `${ENROLL_API_BASE}/?${params.toString()}`;
+    }
+    return `${ENROLL_API_BASE}/`;
+}
+
+function renderEnrollRows(tbody, records) {
+    tbody.innerHTML = "";
+    if (records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8">No enrollment records found.</td></tr>`;
+        return;
+    }
+
+    records.forEach((row) => {
+        const uid = Number(row.user_id);
+        const cid = Number(row.course_id);
+        const safeStatus = JSON.stringify(String(row.completion_status || "In Progress")).replace(/'/g, "&#39;");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${escapeHtml(row.enrollment_id ?? "-")}</td>
+            <td>${escapeHtml(row.user_id)}</td>
+            <td>${escapeHtml(row.course_id)}</td>
+            <td>${escapeHtml(row.completion_status || "")}</td>
+            <td>${escapeHtml(row.date_enrolled || "")}</td>
+            <td>${escapeHtml(row.date_last_active || "")}</td>
+            <td>${escapeHtml(row.date_complete || "-")}</td>
+            <td>
+                <button type="button" onclick='startEditEnroll(${uid}, ${cid}, ${safeStatus})'>Edit Status</button>
+                <button type="button" onclick='deleteEnroll(${uid}, ${cid})'>Delete</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
 async function loadEnrollments(status = "", userId = "") {
     const tbody = document.getElementById("enroll-table-body");
     if (!tbody) return;
 
-    let url = `${ENROLL_API_BASE}/`;
-    if (userId.trim()) {
-        url = `${ENROLL_API_BASE}/user/${encodeURIComponent(userId.trim())}`;
-    } else if (status.trim()) {
-        const params = new URLSearchParams({ status: status.trim() });
-        url = `${ENROLL_API_BASE}/?${params.toString()}`;
-    }
-
     try {
-        const res = await fetch(url);
+        const res = await fetch(buildEnrollUrl(status, userId));
         const data = await res.json();
 
         if (!res.ok) {
@@ -157,43 +159,12 @@ async function loadEnrollments(status = "", userId = "") {
             records = records.filter((r) => r.completion_status === status.trim());
         }
 
-        tbody.innerHTML = "";
-        if (records.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8">No enrollment records found.</td></tr>`;
-            return;
-        }
-
-        records.forEach((row) => {
-            const uid = Number(row.user_id);
-            const cid = Number(row.course_id);
-            const currentStatusLiteral = JSON.stringify(String(row.completion_status || "In Progress"));
-            const tr = document.createElement("tr");
-            // CHANGED: the onclick attribute is wrapped in single quotes so the
-            // double quotes produced by JSON.stringify don't end the attribute early.
-            // (JSON.stringify doesn't emit single quotes for these fixed status
-            // values, but escape them anyway for safety.)
-            const safeStatusLiteral = currentStatusLiteral.replace(/'/g, "&#39;");
-            tr.innerHTML = `
-                <td>${escapeHtml(row.enrollment_id ?? "-")}</td>
-                <td>${escapeHtml(row.user_id)}</td>
-                <td>${escapeHtml(row.course_id)}</td>
-                <td>${escapeHtml(row.completion_status || "")}</td>
-                <td>${escapeHtml(row.date_enrolled || "")}</td>
-                <td>${escapeHtml(row.date_last_active || "")}</td>
-                <td>${escapeHtml(row.date_complete || "-")}</td>
-                <td>
-                    <button type="button" onclick='startEditEnroll(${uid}, ${cid}, ${safeStatusLiteral})'>Edit Status</button>
-                    <button type="button" onclick='deleteEnroll(${uid}, ${cid})'>Delete</button>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
+        renderEnrollRows(tbody, records);
     } catch (err) {
         showEnrollMessage("Network error while fetching enrollments.", true);
     }
 }
 
-// 3. LOAD ENROLLMENT INTO FORM FOR EDITING STATUS
 function startEditEnroll(userId, courseId, currentStatus) {
     const editModeInput = document.getElementById("edit-enroll-mode");
     if (editModeInput) editModeInput.value = "true";
@@ -217,10 +188,8 @@ function startEditEnroll(userId, courseId, currentStatus) {
     if (cancelBtn) cancelBtn.style.display = "inline-block";
 }
 
-// Reset form back to Add Enrollment mode
 function resetEnrollForm() {
-    const form = document.getElementById("enroll-form");
-    if (form) form.reset();
+    document.getElementById("enroll-form")?.reset();
 
     const editModeInput = document.getElementById("edit-enroll-mode");
     if (editModeInput) editModeInput.value = "";
@@ -235,7 +204,6 @@ function resetEnrollForm() {
     if (cancelBtn) cancelBtn.style.display = "none";
 }
 
-// 4. ADD ENROLLMENT (POST) OR UPDATE STATUS (PUT)
 async function handleEnrollFormSubmit(e) {
     e.preventDefault();
     const isEdit = document.getElementById("edit-enroll-mode")?.value === "true";
@@ -282,7 +250,6 @@ async function handleEnrollFormSubmit(e) {
     }
 }
 
-// 5. DELETE ENROLLMENT
 async function deleteEnroll(userId, courseId) {
     if (!confirm(`Remove enrollment for User #${userId} in Course #${courseId}?`)) return;
 

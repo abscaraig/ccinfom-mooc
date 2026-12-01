@@ -107,285 +107,251 @@ function renderSummaryCards(cards) {
     .join("");
 }
 
-function renderShareBar(pct) {
-  const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
-  return `<span class="bar-track"><span class="bar-fill" style="width:${safePct}%"></span></span>`;
+function setTableHeaders(headers) {
+  const thead = document.getElementById("report-thead");
+  if (!thead) return;
+  thead.innerHTML = headers
+    .map((h) => `<th${h.right ? ' class="align-right"' : ""}>${escapeReportHtml(h.label)}</th>`)
+    .join("");
+}
+
+function renderEmptyTable(message, colCount = 3) {
+  const tbody = document.getElementById("report-tbody");
+  if (!tbody) return;
+  tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;padding:24px">${escapeReportHtml(message)}</td></tr>`;
+}
+
+function renderRows(rows, getCells) {
+  const tbody = document.getElementById("report-tbody");
+  if (!tbody) return;
+  tbody.innerHTML = rows
+    .map((r) => {
+      const cellsHtml = getCells(r)
+        .map((c) => `<td${c.right ? ' class="align-right"' : ""}>${c.html}</td>`)
+        .join("");
+      return `<tr>${cellsHtml}</tr>`;
+    })
+    .join("");
+}
+
+async function fetchJson(url, fallbackMsg) {
+  const res = await fetch(url);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || fallbackMsg);
+  return Array.isArray(data) ? data : [];
+}
+
+async function renderCompletionReport(year) {
+  setTableHeaders([
+    { label: "COURSE ID" },
+    { label: "COURSE TITLE" },
+    { label: "COMPLETED", right: true }
+  ]);
+
+  const rows = await fetchJson(
+    `${REPORT_ENDPOINTS.reports}/course-completion?year=${encodeURIComponent(year)}`,
+    "Failed to load Course Completion Report."
+  );
+
+  const totalCompleted = rows.reduce((sum, r) => sum + Number(r.total_completed || 0), 0);
+
+  renderSummaryCards([
+    { label: "Total Completions", value: totalCompleted },
+    { label: "Courses Ranked", value: rows.length },
+    { label: "Report Year", value: year }
+  ]);
+
+  if (!rows.length) {
+    renderEmptyTable(`No completed enrollments found for ${year}.`, 3);
+    return;
+  }
+
+  renderRows(rows, (r) => [
+    { html: escapeReportHtml(r.course_id) },
+    { html: `<strong>${escapeReportHtml(r.course_title)}</strong>` },
+    { html: `<strong>${Number(r.total_completed || 0)}</strong>`, right: true }
+  ]);
+}
+
+async function renderDemographicReport(year) {
+  setTableHeaders([
+    { label: "REGION" },
+    { label: "HOST UNIVERSITIES" },
+    { label: "UNIVERSITIES", right: true }
+  ]);
+
+  const [unis, courses] = await Promise.all([
+    fetchJson(`${REPORT_ENDPOINTS.unis}/`, "Failed to load universities."),
+    fetchJson(`${REPORT_ENDPOINTS.courses}/`, "Failed to load courses.")
+  ]);
+
+  const selectedYear = Number(year);
+
+  const publishedUniIds = new Set(
+    courses
+      .filter((c) => {
+        if (!c.date_published) return false;
+        const pubYear = Number(String(c.date_published).slice(0, 4));
+        return !Number.isNaN(pubYear) && pubYear <= selectedYear;
+      })
+      .map((c) => String(c.university_id).toUpperCase())
+  );
+
+  const regionMap = new Map();
+  unis.forEach((u) => {
+    const uid = String(u.university_id || "").toUpperCase();
+    if (!publishedUniIds.has(uid)) return;
+    const reg = u.region || "Unspecified";
+    if (!regionMap.has(reg)) regionMap.set(reg, []);
+    regionMap.get(reg).push(u.university_name);
+  });
+
+  const rows = Array.from(regionMap.entries())
+    .map(([region, names]) => ({ region, names, count: names.length }))
+    .sort((a, b) => b.count - a.count || a.region.localeCompare(b.region));
+
+  const totalUnis = rows.reduce((sum, r) => sum + r.count, 0);
+
+  renderSummaryCards([
+    { label: "Regions Represented", value: rows.length },
+    { label: "Publishing Universities", value: totalUnis },
+    { label: "Through Year", value: selectedYear }
+  ]);
+
+  if (!rows.length) {
+    renderEmptyTable(`No host universities with courses published through ${year}.`, 3);
+    return;
+  }
+
+  renderRows(rows, (r) => [
+    { html: `<strong>${escapeReportHtml(r.region)}</strong>` },
+    { html: escapeReportHtml(r.names.join(", ")) },
+    { html: `<strong>${r.count}</strong>`, right: true }
+  ]);
+}
+
+async function renderBenchmarkReport(year) {
+  setTableHeaders([
+    { label: "UNIVERSITY" },
+    { label: "OFFERINGS", right: true },
+    { label: "ENROLLEES", right: true }
+  ]);
+
+  const [unis, courses, enrolls] = await Promise.all([
+    fetchJson(`${REPORT_ENDPOINTS.unis}/`, "Failed to load universities."),
+    fetchJson(`${REPORT_ENDPOINTS.courses}/`, "Failed to load courses."),
+    fetchJson(`${REPORT_ENDPOINTS.enrolls}/`, "Failed to load enrollments.")
+  ]);
+
+  const courseToUni = new Map(
+    courses.map((c) => [String(c.course_id), String(c.university_id).toUpperCase()])
+  );
+
+  const offeringsByUni = new Map();
+  courses
+    .filter((c) => c.date_published && String(c.date_published).startsWith(`${year}-`))
+    .forEach((c) => {
+      const uid = String(c.university_id).toUpperCase();
+      offeringsByUni.set(uid, (offeringsByUni.get(uid) || 0) + 1);
+    });
+
+  const enrolleesByUni = new Map();
+  enrolls
+    .filter((e) => e.date_enrolled && String(e.date_enrolled).startsWith(`${year}-`))
+    .forEach((e) => {
+      const uid = courseToUni.get(String(e.course_id));
+      if (!uid) return;
+      enrolleesByUni.set(uid, (enrolleesByUni.get(uid) || 0) + 1);
+    });
+
+  const rows = unis
+    .map((u) => {
+      const uid = String(u.university_id).toUpperCase();
+      return {
+        university_name: u.university_name,
+        offerings: offeringsByUni.get(uid) || 0,
+        enrollees: enrolleesByUni.get(uid) || 0
+      };
+    })
+    .filter((r) => r.offerings > 0 || r.enrollees > 0)
+    .sort((a, b) => b.enrollees - a.enrollees || b.offerings - a.offerings);
+
+  const totalOfferings = rows.reduce((sum, r) => sum + r.offerings, 0);
+  const totalEnrollees = rows.reduce((sum, r) => sum + r.enrollees, 0);
+
+  renderSummaryCards([
+    { label: "Universities Compared", value: rows.length },
+    { label: "Total Offerings", value: totalOfferings },
+    { label: "Total Enrollees", value: totalEnrollees }
+  ]);
+
+  if (!rows.length) {
+    renderEmptyTable(`No university activity found for ${year}.`, 3);
+    return;
+  }
+
+  renderRows(rows, (r) => [
+    { html: `<strong>${escapeReportHtml(r.university_name)}</strong>` },
+    { html: `<strong>${r.offerings}</strong>`, right: true },
+    { html: `<strong>${r.enrollees}</strong>`, right: true }
+  ]);
+}
+
+async function renderTrendReport(month, year) {
+  const monthLabel = REPORT_MONTH_NAMES[Number(month)] || month;
+  setTableHeaders([
+    { label: "COURSE ID" },
+    { label: "COURSE TITLE" },
+    { label: "ENROLLMENTS", right: true }
+  ]);
+
+  const rows = await fetchJson(
+    `${REPORT_ENDPOINTS.reports}/topic-trend?month=${encodeURIComponent(month)}&year=${encodeURIComponent(year)}`,
+    "Failed to load Topic Trend Report."
+  );
+
+  const totalEnrollments = rows.reduce((sum, r) => sum + Number(r.enrollment_count || 0), 0);
+
+  renderSummaryCards([
+    { label: "Total Enrollments", value: totalEnrollments },
+    { label: "Courses Ranked", value: rows.length },
+    { label: "Period", value: `${monthLabel.slice(0, 3)} ${year}` }
+  ]);
+
+  if (!rows.length) {
+    renderEmptyTable(`No enrollments found for ${monthLabel} ${year}.`, 3);
+    return;
+  }
+
+  renderRows(rows, (r) => [
+    { html: escapeReportHtml(r.course_id) },
+    { html: `<strong>${escapeReportHtml(r.course_title)}</strong>` },
+    { html: `<strong>${Number(r.enrollment_count || 0)}</strong>`, right: true }
+  ]);
 }
 
 async function runActiveReport() {
   const year = document.getElementById("report-year")?.value || String(new Date().getFullYear());
   const month = document.getElementById("report-month")?.value || String(new Date().getMonth() + 1);
   const resultsTitle = document.getElementById("report-results-title");
-  const thead = document.getElementById("report-thead");
-  const tbody = document.getElementById("report-tbody");
 
   setReportStatus("");
 
+  if (resultsTitle) {
+    const monthLabel = REPORT_MONTH_NAMES[Number(month)] || month;
+    resultsTitle.textContent =
+      activeReportTab === "trend" ? `Results for ${monthLabel} ${year}` : `Results for ${year}`;
+  }
+
   try {
-    // 1. Course Completion Report
     if (activeReportTab === "completion") {
-      if (resultsTitle) resultsTitle.textContent = `Results for ${year}`;
-      if (thead) {
-        thead.innerHTML = `
-          <th>COURSE ID</th>
-          <th>COURSE TITLE</th>
-          <th class="align-right">COMPLETED</th>
-          <th>SHARE</th>
-        `;
-      }
-
-      const res = await fetch(`${REPORT_ENDPOINTS.reports}/course-completion?year=${encodeURIComponent(year)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load Course Completion Report.");
-
-      const rows = Array.isArray(data) ? data : [];
-      const totalCompleted = rows.reduce((sum, r) => sum + Number(r.total_completed || 0), 0);
-      const maxCompleted = rows.reduce((max, r) => Math.max(max, Number(r.total_completed || 0)), 0);
-
-      renderSummaryCards([
-        { label: "Total Completions", value: totalCompleted },
-        { label: "Courses Ranked", value: rows.length },
-        { label: "Report Year", value: year }
-      ]);
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:24px">No completed enrollments found for ${escapeReportHtml(year)}.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = rows
-        .map((r) => {
-          const val = Number(r.total_completed || 0);
-          const pct = maxCompleted ? Math.round((val / maxCompleted) * 100) : 0;
-          return `
-            <tr>
-              <td>${escapeReportHtml(r.course_id)}</td>
-              <td><strong>${escapeReportHtml(r.course_title)}</strong></td>
-              <td class="align-right"><strong>${val}</strong></td>
-              <td style="width:28%">${renderShareBar(pct)}</td>
-            </tr>
-          `;
-        })
-        .join("");
-      return;
-    }
-
-    // 2. Course Provider Demographic Report
-    if (activeReportTab === "demographic") {
-      if (resultsTitle) resultsTitle.textContent = `Results for ${year}`;
-      if (thead) {
-        thead.innerHTML = `
-          <th>REGION</th>
-          <th>HOST UNIVERSITIES</th>
-          <th class="align-right">UNIVERSITIES</th>
-          <th>SHARE</th>
-        `;
-      }
-
-      const [unisRes, coursesRes] = await Promise.all([
-        fetch(`${REPORT_ENDPOINTS.unis}/`),
-        fetch(`${REPORT_ENDPOINTS.courses}/`)
-      ]);
-      const unisData = await unisRes.json();
-      const coursesData = await coursesRes.json();
-      if (!unisRes.ok) throw new Error(unisData.error || "Failed to load universities.");
-      if (!coursesRes.ok) throw new Error(coursesData.error || "Failed to load courses.");
-
-      const unis = Array.isArray(unisData) ? unisData : [];
-      const courses = Array.isArray(coursesData) ? coursesData : [];
-
-      const publishedUniIds = new Set(
-        courses
-          .filter((c) => c.date_published && String(c.date_published).startsWith(`${year}-`))
-          .map((c) => String(c.university_id).toUpperCase())
-      );
-
-      const regionMap = new Map();
-      unis.forEach((u) => {
-        const uid = String(u.university_id || "").toUpperCase();
-        if (!publishedUniIds.has(uid)) return;
-        const reg = u.region || "Unspecified";
-        if (!regionMap.has(reg)) regionMap.set(reg, []);
-        regionMap.get(reg).push(u.university_name);
-      });
-
-      const rows = Array.from(regionMap.entries())
-        .map(([region, names]) => ({ region, names, count: names.length }))
-        .sort((a, b) => b.count - a.count || a.region.localeCompare(b.region));
-
-      const totalUnis = rows.reduce((sum, r) => sum + r.count, 0);
-      const maxCount = rows.reduce((max, r) => Math.max(max, r.count), 0);
-
-      renderSummaryCards([
-        { label: "Regions Represented", value: rows.length },
-        { label: "Publishing Universities", value: totalUnis },
-        { label: "Publication Year", value: year }
-      ]);
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:24px">No host universities with courses published in ${escapeReportHtml(year)}.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = rows
-        .map((r) => {
-          const pct = maxCount ? Math.round((r.count / maxCount) * 100) : 0;
-          return `
-            <tr>
-              <td><strong>${escapeReportHtml(r.region)}</strong></td>
-              <td>${escapeReportHtml(r.names.join(", "))}</td>
-              <td class="align-right"><strong>${r.count}</strong></td>
-              <td style="width:28%">${renderShareBar(pct)}</td>
-            </tr>
-          `;
-        })
-        .join("");
-      return;
-    }
-
-    // 3. University Benchmarking Report
-    if (activeReportTab === "benchmark") {
-      if (resultsTitle) resultsTitle.textContent = `Results for ${year}`;
-      if (thead) {
-        thead.innerHTML = `
-          <th>UNIVERSITY</th>
-          <th class="align-right">OFFERINGS</th>
-          <th class="align-right">ENROLLEES</th>
-          <th>ENROLLEE BAR</th>
-        `;
-      }
-
-      const [unisRes, coursesRes, enrollsRes] = await Promise.all([
-        fetch(`${REPORT_ENDPOINTS.unis}/`),
-        fetch(`${REPORT_ENDPOINTS.courses}/`),
-        fetch(`${REPORT_ENDPOINTS.enrolls}/`)
-      ]);
-      const unisData = await unisRes.json();
-      const coursesData = await coursesRes.json();
-      const enrollsData = await enrollsRes.json();
-      if (!unisRes.ok) throw new Error(unisData.error || "Failed to load universities.");
-      if (!coursesRes.ok) throw new Error(coursesData.error || "Failed to load courses.");
-      if (!enrollsRes.ok) throw new Error(enrollsData.error || "Failed to load enrollments.");
-
-      const unis = Array.isArray(unisData) ? unisData : [];
-      const courses = Array.isArray(coursesData) ? coursesData : [];
-      const enrolls = Array.isArray(enrollsData) ? enrollsData : [];
-
-      const courseToUni = new Map(
-        courses.map((c) => [String(c.course_id), String(c.university_id).toUpperCase()])
-      );
-
-      const offeringsByUni = new Map();
-      courses
-        .filter((c) => c.date_published && String(c.date_published).startsWith(`${year}-`))
-        .forEach((c) => {
-          const uid = String(c.university_id).toUpperCase();
-          offeringsByUni.set(uid, (offeringsByUni.get(uid) || 0) + 1);
-        });
-
-      const enrolleesByUni = new Map();
-      enrolls
-        .filter((e) => e.date_enrolled && String(e.date_enrolled).startsWith(`${year}-`))
-        .forEach((e) => {
-          const uid = courseToUni.get(String(e.course_id));
-          if (!uid) return;
-          enrolleesByUni.set(uid, (enrolleesByUni.get(uid) || 0) + 1);
-        });
-
-      const rows = unis
-        .map((u) => {
-          const uid = String(u.university_id).toUpperCase();
-          const offerings = offeringsByUni.get(uid) || 0;
-          const enrollees = enrolleesByUni.get(uid) || 0;
-          return {
-            university_id: u.university_id,
-            university_name: u.university_name,
-            offerings,
-            enrollees
-          };
-        })
-        .filter((r) => r.offerings > 0 || r.enrollees > 0)
-        .sort((a, b) => b.enrollees - a.enrollees || b.offerings - a.offerings);
-
-      const totalOfferings = rows.reduce((sum, r) => sum + r.offerings, 0);
-      const totalEnrollees = rows.reduce((sum, r) => sum + r.enrollees, 0);
-      const maxEnrollees = rows.reduce((max, r) => Math.max(max, r.enrollees), 0);
-
-      renderSummaryCards([
-        { label: "Universities Compared", value: rows.length },
-        { label: "Total Offerings", value: totalOfferings },
-        { label: "Total Enrollees", value: totalEnrollees }
-      ]);
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:24px">No university activity found for ${escapeReportHtml(year)}.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = rows
-        .map((r) => {
-          const pct = maxEnrollees ? Math.round((r.enrollees / maxEnrollees) * 100) : 0;
-          return `
-            <tr>
-              <td><strong>${escapeReportHtml(r.university_name)}</strong></td>
-              <td class="align-right"><strong>${r.offerings}</strong></td>
-              <td class="align-right"><strong>${r.enrollees}</strong></td>
-              <td style="width:28%">${renderShareBar(pct)}</td>
-            </tr>
-          `;
-        })
-        .join("");
-      return;
-    }
-
-    // 4. Topic Trend Report
-    if (activeReportTab === "trend") {
-      const monthLabel = REPORT_MONTH_NAMES[Number(month)] || month;
-      if (resultsTitle) resultsTitle.textContent = `Results for ${monthLabel} ${year}`;
-      if (thead) {
-        thead.innerHTML = `
-          <th>COURSE ID</th>
-          <th>COURSE TITLE</th>
-          <th class="align-right">ENROLLMENTS</th>
-          <th>SHARE</th>
-        `;
-      }
-
-      const res = await fetch(
-        `${REPORT_ENDPOINTS.reports}/topic-trend?month=${encodeURIComponent(month)}&year=${encodeURIComponent(year)}`
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load Topic Trend Report.");
-
-      const rows = Array.isArray(data) ? data : [];
-      const totalEnrollments = rows.reduce((sum, r) => sum + Number(r.enrollment_count || 0), 0);
-      const maxEnrollments = rows.reduce((max, r) => Math.max(max, Number(r.enrollment_count || 0)), 0);
-
-      renderSummaryCards([
-        { label: "Total Enrollments", value: totalEnrollments },
-        { label: "Courses Ranked", value: rows.length },
-        { label: "Period", value: `${monthLabel.slice(0, 3)} ${year}` }
-      ]);
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:24px">No enrollments found for ${escapeReportHtml(monthLabel)} ${escapeReportHtml(year)}.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = rows
-        .map((r) => {
-          const val = Number(r.enrollment_count || 0);
-          const pct = maxEnrollments ? Math.round((val / maxEnrollments) * 100) : 0;
-          return `
-            <tr>
-              <td>${escapeReportHtml(r.course_id)}</td>
-              <td><strong>${escapeReportHtml(r.course_title)}</strong></td>
-              <td class="align-right"><strong>${val}</strong></td>
-              <td style="width:28%">${renderShareBar(pct)}</td>
-            </tr>
-          `;
-        })
-        .join("");
+      await renderCompletionReport(year);
+    } else if (activeReportTab === "demographic") {
+      await renderDemographicReport(year);
+    } else if (activeReportTab === "benchmark") {
+      await renderBenchmarkReport(year);
+    } else if (activeReportTab === "trend") {
+      await renderTrendReport(month, year);
     }
   } catch (err) {
     setReportStatus(err.message || "Error generating report.", true);
@@ -394,6 +360,6 @@ async function runActiveReport() {
       { label: "Summary Metric 2", value: 0 },
       { label: "Summary Metric 3", value: 0 }
     ]);
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:24px">${escapeReportHtml(err.message)}</td></tr>`;
+    renderEmptyTable(err.message, 3);
   }
 }

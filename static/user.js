@@ -4,104 +4,66 @@ document.addEventListener("DOMContentLoaded", () => {
     populateYearDropdowns();
     loadUsers();
 
-    // Open Add User drawer
-    const openAddBtn = document.getElementById("open-add-user-btn");
-    if (openAddBtn) {
-        openAddBtn.addEventListener("click", () => {
-            resetUserForm();
-            openUserDrawer("Add User");
-        });
-    }
+    document.getElementById("open-add-user-btn")?.addEventListener("click", () => {
+        resetUserForm();
+        openUserDrawer("Add User");
+    });
 
-    // Close drawer buttons & backdrop & Escape key
-    const closeDrawerBtn = document.getElementById("close-user-drawer-btn");
-    const backdrop = document.getElementById("user-drawer-backdrop");
-    if (closeDrawerBtn) {
-        closeDrawerBtn.addEventListener("click", closeUserDrawer);
-    }
-    if (backdrop) {
-        backdrop.addEventListener("click", closeUserDrawer);
-    }
+    document.getElementById("close-user-drawer-btn")?.addEventListener("click", closeUserDrawer);
+    document.getElementById("user-drawer-backdrop")?.addEventListener("click", closeUserDrawer);
+
     document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-            const drawer = document.getElementById("user-drawer");
-            if (drawer && !drawer.classList.contains("hidden")) {
-                closeUserDrawer();
-            }
+        if (e.key === "Escape" && !document.getElementById("user-drawer")?.classList.contains("hidden")) {
+            closeUserDrawer();
         }
     });
 
-    // Form submit for Add / Update User
-    const userForm = document.getElementById("user-form");
-    if (userForm) {
-        userForm.addEventListener("submit", handleUserFormSubmit);
-    }
+    document.getElementById("user-form")?.addEventListener("submit", handleUserFormSubmit);
 
-    // Cancel Edit button
-    const cancelEditBtn = document.getElementById("cancel-edit-btn");
-    if (cancelEditBtn) {
-        cancelEditBtn.addEventListener("click", () => {
-            resetUserForm();
-            closeUserDrawer();
-        });
-    }
+    document.getElementById("cancel-edit-btn")?.addEventListener("click", () => {
+        resetUserForm();
+        closeUserDrawer();
+    });
 
-    // Filter Users by Month & Year
-    const filterForm = document.getElementById("user-filter-form");
-    if (filterForm) {
-        filterForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            const searchIdInput = document.getElementById("search-user-id");
-            if (searchIdInput) searchIdInput.value = "";
-            const month = document.getElementById("filter-month").value;
-            const year = document.getElementById("filter-year").value;
-            loadUsers(month, year);
-        });
-    }
+    document.getElementById("user-filter-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const searchIdInput = document.getElementById("search-user-id");
+        if (searchIdInput) searchIdInput.value = "";
+        const month = document.getElementById("filter-month")?.value || "";
+        const year = document.getElementById("filter-year")?.value || "";
+        loadUsers(month, year);
+    });
 
-    // Reset Filter button
-    const resetFilterBtn = document.getElementById("reset-filter-btn");
-    if (resetFilterBtn) {
-        resetFilterBtn.addEventListener("click", () => {
-            document.getElementById("filter-month").value = "";
-            document.getElementById("filter-year").value = "";
-            const searchIdInput = document.getElementById("search-user-id");
-            if (searchIdInput) searchIdInput.value = "";
-            loadUsers();
-        });
-    }
+    document.getElementById("reset-filter-btn")?.addEventListener("click", () => {
+        const monthEl = document.getElementById("filter-month");
+        const yearEl = document.getElementById("filter-year");
+        const searchIdInput = document.getElementById("search-user-id");
+        if (monthEl) monthEl.value = "";
+        if (yearEl) yearEl.value = "";
+        if (searchIdInput) searchIdInput.value = "";
+        loadUsers();
+    });
 
-    // View Specific User by ID directly in the main user table
-    const searchForm = document.getElementById("user-search-form");
-    if (searchForm) {
-        searchForm.addEventListener("submit", handleSearchUserById);
-    }
+    document.getElementById("user-search-form")?.addEventListener("submit", handleSearchUserById);
 });
 
 function openUserDrawer(title = "Add / Edit User") {
-    const drawer = document.getElementById("user-drawer");
-    const backdrop = document.getElementById("user-drawer-backdrop");
     const titleEl = document.getElementById("user-drawer-title");
     if (titleEl) titleEl.textContent = title;
-    if (backdrop) backdrop.classList.remove("hidden");
-    if (drawer) drawer.classList.remove("hidden");
-
-    const firstNameInput = document.getElementById("first-name");
-    if (firstNameInput) firstNameInput.focus();
+    document.getElementById("user-drawer-backdrop")?.classList.remove("hidden");
+    document.getElementById("user-drawer")?.classList.remove("hidden");
+    document.getElementById("first-name")?.focus();
 }
 
 function closeUserDrawer() {
-    const drawer = document.getElementById("user-drawer");
-    const backdrop = document.getElementById("user-drawer-backdrop");
-    if (drawer) drawer.classList.add("hidden");
-    if (backdrop) backdrop.classList.add("hidden");
+    document.getElementById("user-drawer")?.classList.add("hidden");
+    document.getElementById("user-drawer-backdrop")?.classList.add("hidden");
 }
 
-// Populate year dropdowns dynamically (2020 to current year + 1)
 function populateYearDropdowns() {
-    const currentYear = new Date().getFullYear();
     const select = document.getElementById("filter-year");
     if (!select) return;
+    const currentYear = new Date().getFullYear();
 
     for (let y = currentYear + 1; y >= 2020; y--) {
         const option = document.createElement("option");
@@ -138,7 +100,6 @@ function renderUsersTable(users, emptyMessage = "No user records found.") {
     });
 }
 
-// 1. FETCH & RENDER ALL USERS (Optional month & year filters)
 async function loadUsers(month = "", year = "") {
     const tbody = document.getElementById("user-table-body");
     if (!tbody) return;
@@ -152,46 +113,38 @@ async function loadUsers(month = "", year = "") {
     try {
         const res = await fetch(url);
         const data = await res.json();
-
         if (!res.ok) {
             showUserMessage(data.error || "Failed to load users.", true);
             return;
         }
-
         renderUsersTable(data, "No user records found.");
     } catch (err) {
         showUserMessage("Network error while fetching users.", true);
     }
 }
 
-// 2. VIEW SPECIFIC USER BY ID IN MAIN USER TABLE
 async function handleSearchUserById(e) {
     e.preventDefault();
-    const idInput = document.getElementById("search-user-id");
-    const idValue = idInput ? idInput.value.trim() : "";
+    const idValue = document.getElementById("search-user-id")?.value.trim() || "";
     if (!idValue) return;
 
     try {
         const res = await fetch(`${USER_API_BASE}/${encodeURIComponent(idValue)}`);
         const data = await res.json();
-
         if (!res.ok) {
             renderUsersTable([], data.error || `User #${idValue} not found.`);
             return;
         }
-
         renderUsersTable([data]);
     } catch (err) {
         renderUsersTable([], "Error looking up user.");
     }
 }
 
-// 3. LOAD USER INTO DRAWER FORM FOR EDITING (Date Registered intentionally excluded)
 async function startEditUser(userId) {
     try {
         const res = await fetch(`${USER_API_BASE}/${encodeURIComponent(userId)}`);
         const data = await res.json();
-
         if (!res.ok) {
             showUserMessage(data.error || "Failed to load user for editing.", true);
             return;
@@ -213,38 +166,28 @@ async function startEditUser(userId) {
 }
 
 function resetUserForm() {
-    const form = document.getElementById("user-form");
-    if (form) form.reset();
-
+    document.getElementById("user-form")?.reset();
     const editIdInput = document.getElementById("edit-user-id");
     if (editIdInput) editIdInput.value = "";
 }
 
-// 4. ADD OR UPDATE USER
 async function handleUserFormSubmit(e) {
     e.preventDefault();
-    const editIdInput = document.getElementById("edit-user-id");
-    const userId = editIdInput ? editIdInput.value.trim() : "";
-    const firstName = document.getElementById("first-name").value.trim();
-    const lastName = document.getElementById("last-name").value.trim();
+    const userId = document.getElementById("edit-user-id")?.value.trim() || "";
+    const firstName = document.getElementById("first-name")?.value.trim() || "";
+    const lastName = document.getElementById("last-name")?.value.trim() || "";
 
     const isEdit = Boolean(userId);
     const url = isEdit ? `${USER_API_BASE}/${encodeURIComponent(userId)}` : `${USER_API_BASE}/`;
     const method = isEdit ? "PUT" : "POST";
 
-    const payload = {
-        first_name: firstName,
-        last_name: lastName
-    };
-
     try {
         const res = await fetch(url, {
             method,
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({ first_name: firstName, last_name: lastName })
         });
         const data = await res.json();
-
         if (!res.ok) {
             showUserMessage(data.error || "Failed to save user.", true);
             return;
@@ -265,14 +208,12 @@ async function handleUserFormSubmit(e) {
     }
 }
 
-// 5. DELETE USER
 async function deleteUser(userId) {
     if (!confirm(`Are you sure you want to delete User ID ${userId}?`)) return;
 
     try {
         const res = await fetch(`${USER_API_BASE}/${encodeURIComponent(userId)}`, { method: "DELETE" });
         const data = await res.json();
-
         if (!res.ok) {
             showUserMessage(data.error || "Failed to delete user.", true);
             return;

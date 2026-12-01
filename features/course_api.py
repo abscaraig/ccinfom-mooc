@@ -1,14 +1,17 @@
 from flask import Blueprint, jsonify, request
 from db import get_db_connection
-from helper import clean_text
+from helper import clean_text, stringify_dates
 
 course_bp = Blueprint('courses', __name__)
 
 @course_bp.route('/fields', methods=['GET'])
 def get_fields():
-    connection = get_db_connection()
-    cursor = connection.cursor(dictionary=True)
+    connection = None
+    cursor = None
     try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
         query = "SELECT DISTINCT field_of_study FROM course ORDER BY field_of_study ASC"
         cursor.execute(query)
         rows = cursor.fetchall()
@@ -20,18 +23,23 @@ def get_fields():
         return jsonify({"error": str(e)}), 500
 
     finally:
-        cursor.close()
-        connection.close()
+        if cursor: cursor.close()
+        if connection: connection.close()
 
 @course_bp.route('/', methods=['GET'])
 def get_all_courses():
-    field = clean_text(request.args.get('field_of_study'), title_case=True)
-    raw_uni_id = clean_text(request.args.get('university_id'), title_case=False)
-    university_id = raw_uni_id.upper() if raw_uni_id else ""
+    raw_field = request.args.get('field_of_study')
+    raw_uni_id = request.args.get('university_id')
 
-    connection = get_db_connection()
-    cursor = connection.cursor(dictionary=True)
+    field = clean_text(raw_field, title_case=True) if raw_field else ""
+    university_id = (clean_text(raw_uni_id, title_case=False) or "").upper()
+
+    connection = None
+    cursor = None
     try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
         query = "SELECT * FROM course WHERE 1=1"
         params = []
 
@@ -47,32 +55,30 @@ def get_all_courses():
         cursor.execute(query, tuple(params))
 
         records = cursor.fetchall()
-        for row in records:
-            for date_field in ('date_published', 'date_last_updated'):
-                if row.get(date_field) is not None:
-                    row[date_field] = str(row[date_field])
+        stringify_dates(records, ('date_published', 'date_last_updated'))
         return jsonify(records), 200
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
     finally:
-        cursor.close()
-        connection.close()  
+        if cursor: cursor.close()
+        if connection: connection.close()
 
 @course_bp.route('/<int:course_id>', methods=['GET'])
 def get_course_by_id(course_id):
-    connection = get_db_connection()
-    cursor = connection.cursor(dictionary=True)
+    connection = None
+    cursor = None
     try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
         query = "SELECT * FROM course WHERE course_id = %s"
         cursor.execute(query, (course_id,))
         record = cursor.fetchone()
 
         if record:
-            for date_field in ('date_published', 'date_last_updated'):
-                if record.get(date_field) is not None:
-                    record[date_field] = str(record[date_field])
+            stringify_dates([record], ('date_published', 'date_last_updated'))
             return jsonify(record), 200
         else:
             return jsonify({"error": "Course not found"}), 404
@@ -81,26 +87,28 @@ def get_course_by_id(course_id):
         return jsonify({"error": str(e)}), 500
 
     finally:
-        cursor.close()
-        connection.close()
+        if cursor: cursor.close()
+        if connection: connection.close()
 
 @course_bp.route('/', methods=['POST'])
 def add_course():
     data = request.get_json(silent=True)
+    if not data:
+        return jsonify({"error": "Request must be JSON"}), 400
 
-    if not data: return jsonify({"error": "Request must be JSON"}), 400
-
-    raw_uni_id = clean_text(data.get('university_id'), title_case=False)
-    university_id = raw_uni_id.upper() if raw_uni_id else ""
-    course_title = clean_text(data.get('course_title'), title_case=False)
-    field_of_study = clean_text(data.get('field_of_study'), title_case=True)
+    university_id = (clean_text(data.get('university_id'), title_case=False) or "").upper()
+    course_title = clean_text(data.get('course_title'), title_case=False) or ""
+    field_of_study = clean_text(data.get('field_of_study'), title_case=True) or ""
 
     if not university_id or not course_title or not field_of_study:
         return jsonify({"error": "Missing required data"}), 400
 
-    connection = get_db_connection()
-    cursor = connection.cursor()
+    connection = None
+    cursor = None
     try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
         query = """
             INSERT INTO course (university_id, course_title, field_of_study, date_published, date_last_updated)
             VALUES (%s, %s, %s, CURDATE(), NOW())
@@ -109,27 +117,30 @@ def add_course():
         cursor.execute(query, (university_id, course_title, field_of_study))
         connection.commit()
 
-        new_id = cursor.lastrowid
-        return jsonify({"message": "Course created successfully!", "course_id": new_id}), 201
+        return jsonify({"message": "Course created successfully!", "course_id": cursor.lastrowid}), 201
 
     except Exception as e:
-        connection.rollback()
+        if connection:
+            connection.rollback()
         return jsonify({"error": str(e)}), 500
 
     finally:
-        cursor.close()
-        connection.close()
+        if cursor: cursor.close()
+        if connection: connection.close()
+
 
 @course_bp.route('/<int:course_id>', methods=['PUT'])
 def update_course(course_id):
     data = request.get_json(silent=True)
-
     if not data:
         return jsonify({"error": "Request must be JSON"}), 400
 
-    connection = get_db_connection()
-    cursor = connection.cursor(dictionary=True)
+    connection = None
+    cursor = None
     try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
         query = "SELECT * FROM course WHERE course_id = %s"
         cursor.execute(query, (course_id,))
         existing = cursor.fetchone()
@@ -137,8 +148,8 @@ def update_course(course_id):
         if not existing:
             return jsonify({"error": "Course not found"}), 404
 
-        raw_uni_id = clean_text(data.get('university_id'), title_case=False)
-        university_id = raw_uni_id.upper() if raw_uni_id else existing['university_id']
+        cleaned_uni = clean_text(data.get('university_id'), title_case=False)
+        university_id = (cleaned_uni.upper() if cleaned_uni else existing['university_id'])
         course_title = clean_text(data.get('course_title'), title_case=False) or existing['course_title']
         field_of_study = clean_text(data.get('field_of_study'), title_case=True) or existing['field_of_study']
 
@@ -153,19 +164,22 @@ def update_course(course_id):
         return jsonify({"message": "Course updated successfully"}), 200
 
     except Exception as e:
-        connection.rollback()
+        if connection:
+            connection.rollback()
         return jsonify({"error": str(e)}), 500
 
     finally:
-        cursor.close()
-        connection.close()
+        if cursor: cursor.close()
+        if connection: connection.close()
 
 @course_bp.route('/<int:course_id>', methods=['DELETE'])
 def delete_course(course_id):
-    connection = get_db_connection()
-    cursor = connection.cursor()
-
+    connection = None
+    cursor = None
     try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
         query = "DELETE FROM course WHERE course_id = %s"
         cursor.execute(query, (course_id,))
         connection.commit()
@@ -176,9 +190,9 @@ def delete_course(course_id):
             return jsonify({"message": "Course deleted successfully"}), 200
 
     except Exception as e:
-        connection.rollback()
+        if connection: connection.rollback()
         return jsonify({"error": str(e)}), 500
 
     finally:
-        connection.close()
-        cursor.close()
+        if cursor: cursor.close()
+        if connection: connection.close()

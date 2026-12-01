@@ -1,9 +1,9 @@
 from flask import Blueprint, jsonify, request
 from db import get_db_connection
+from helper import stringify_dates
 
 user_bp = Blueprint('users', __name__)
 
-# 1. READ ALL USERS (with optional month & year filter on date_registered)
 @user_bp.route('/', methods=['GET'])
 def get_all_users():
     month = request.args.get('month')
@@ -11,7 +11,6 @@ def get_all_users():
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
-
     try:
         query = "SELECT user_id, first_name, last_name, date_registered FROM user WHERE 1=1"
         params = []
@@ -27,11 +26,7 @@ def get_all_users():
         cursor.execute(query, tuple(params))
         records = cursor.fetchall()
 
-        # Format date objects as YYYY-MM-DD strings for clean JSON serialization
-        for row in records:
-            if row.get('date_registered'):
-                row['date_registered'] = str(row['date_registered'])
-
+        stringify_dates(records, ['date_registered'])
         return jsonify(records), 200
 
     except Exception as e:

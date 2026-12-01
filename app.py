@@ -2,7 +2,7 @@ from flask import Flask, send_from_directory # core functions to be used
 from config import Config # access to database credentials
 
 app = Flask(__name__, static_folder='static', static_url_path='') # main web application instance
-app.config.from_object(Config) 
+app.config.from_object(Config)
 
 # import and register each feature
 try:
@@ -33,10 +33,17 @@ try:
 except ModuleNotFoundError:
     print("Not Found: Enrollments API\n")
 
+try:
+    from features.reports import reports_bp
+    app.register_blueprint(reports_bp, url_prefix='/api/reports')
+    print("Loaded Reports API\n")
+except ModuleNotFoundError:
+    print("Not Found: Reports API\n")
+
 # connection to frontend
 @app.route('/')
 def serve_index():
-    return send_from_directory(app.static_folder,'index.html')
+    return send_from_directory(app.static_folder, 'index.html')
 
 # main function
 if __name__ == '__main__':

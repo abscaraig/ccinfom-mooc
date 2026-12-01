@@ -1,598 +1,643 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MOOC Manager — Course Database Console</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+    <title>MOOC Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
 </head>
+
 <body>
-  <div class="app-shell">
-    <nav class="sidebar" aria-label="Main">
-      <div class="brand">
-        <div>
-          <div class="brand-title">MOOC Manager</div>
+    <div class="app-shell">
+        <nav class="sidebar">
+            <div class="brand">
+                <div>
+                    <div class="brand-title">MOOC Manager</div>
+                </div>
+            </div>
+
+            <div class="nav-group">
+                <p class="nav-heading">Overview</p>
+                <button type="button" class="nav-btn active" data-section="reports"><span class="ix"></span><span
+                        class="label" style="flex:1">Reports</span></button>
+                <button type="button" class="nav-btn" data-section="schema"><span class="ix"></span><span class="label"
+                        style="flex:1">Database Schema</span></button>
+            </div>
+
+            <div class="nav-group">
+                <p class="nav-heading">Records</p>
+                <button type="button" class="nav-btn" data-section="users"><span class="ix"></span><span class="label"
+                        style="flex:1">Users</span></button>
+                <button type="button" class="nav-btn" data-section="unis"><span class="ix"></span><span class="label"
+                        style="flex:1">Host Universities</span></button>
+                <button type="button" class="nav-btn" data-section="courses"><span class="ix"></span><span class="label"
+                        style="flex:1">Course Offerings</span></button>
+                <button type="button" class="nav-btn" data-section="enrolls"><span class="ix"></span><span class="label"
+                        style="flex:1">Enrollments</span></button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="avatar">AD</div>
+                <div>
+                    <div style="font-weight:600;font-size:13px">Administrator</div>
+                    <div style="font-size:12px;color:#BDB8AA">Admin · Full access</div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="main">
+            <div class="container">
+                <!-- REPORTS (REPLACING DASHBOARD) -->
+                <section id="sec-reports" style="display:flex;flex-direction:column;gap:18px">
+                    <div class="page-header">
+                        <div>
+                            <p class="eyebrow">Reports</p>
+                            <h1 id="report-heading" style="font-size:32px;margin-top:2px">Course Completion Report</h1>
+                        </div>
+                    </div>
+
+                    <div class="report-tabs">
+                        <button type="button" class="report-tab-btn active" data-report-tab="completion">Course
+                            Completion</button>
+                        <button type="button" class="report-tab-btn" data-report-tab="demographic">Provider
+                            Demographics</button>
+                        <button type="button" class="report-tab-btn" data-report-tab="benchmark">University
+                            Benchmarking</button>
+                        <button type="button" class="report-tab-btn" data-report-tab="trend">Topic Trends</button>
+                    </div>
+
+                    <div class="card card-pad">
+                        <form id="report-generator-form" class="inline-form">
+                            <div class="field-group" style="max-width:210px">
+                                <label class="field-label" for="report-year">Year</label>
+                                <select id="report-year" class="field" required></select>
+                            </div>
+                            <div class="field-group hidden" id="report-month-group" style="max-width:210px">
+                                <label class="field-label" for="report-month">Month</label>
+                                <select id="report-month" class="field">
+                                    <option value="1">January</option>
+                                    <option value="2">February</option>
+                                    <option value="3">March</option>
+                                    <option value="4">April</option>
+                                    <option value="5">May</option>
+                                    <option value="6">June</option>
+                                    <option value="7">July</option>
+                                    <option value="8">August</option>
+                                    <option value="9">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Run Report</button>
+                        </form>
+                        <p id="report-status-message" class="status-msg"></p>
+                    </div>
+
+                    <div id="report-summary-cards" class="summary-grid-3"></div>
+
+                    <div class="card">
+                        <div class="card-pad" style="border-bottom:1px solid var(--border-soft)">
+                            <h2 id="report-results-title">Results</h2>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr id="report-thead"></tr>
+                                </thead>
+                                <tbody id="report-tbody">
+                                    <tr>
+                                        <td colspan="4" style="text-align:center;padding:24px;color:var(--muted)">Select
+                                            parameters and
+                                            click Run Report.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SCHEMA -->
+                <section id="sec-schema" class="hidden" style="display:flex;flex-direction:column;gap:18px">
+                    <div class="page-header">
+                        <div>
+                            <h1>Database schema</h1>
+                        </div>
+                    </div>
+
+                    <div class="card card-pad">
+                        <h2>Entity Relationships</h2>
+                        <div class="schema-rel-lines">
+                            <div><strong>university (1) -&gt; course (N)</strong> via university_id</div>
+                            <div><strong>user (1) -&gt; enrollment (N)</strong> via user_id</div>
+                            <div><strong>course (1) -&gt; enrollment (N)</strong> via course_id</div>
+                        </div>
+                    </div>
+
+                    <div class="schema-grid">
+                        <div class="card card-pad">
+                            <div class="schema-table-header">
+                                <h2>user</h2>
+                                <span id="schema-count-user" class="schema-row-count">0 rows</span>
+                            </div>
+                            <ul class="schema-col-list">
+                                <li>user_id (PK)</li>
+                                <li>first_name</li>
+                                <li>last_name</li>
+                                <li>date_registered</li>
+                            </ul>
+                        </div>
+
+                        <div class="card card-pad">
+                            <div class="schema-table-header">
+                                <h2>university</h2>
+                                <span id="schema-count-university" class="schema-row-count">0 rows</span>
+                            </div>
+                            <ul class="schema-col-list">
+                                <li>university_id (PK)</li>
+                                <li>university_name</li>
+                                <li>municipality</li>
+                                <li>region</li>
+                            </ul>
+                        </div>
+
+                        <div class="card card-pad">
+                            <div class="schema-table-header">
+                                <h2>course</h2>
+                                <span id="schema-count-course" class="schema-row-count">0 rows</span>
+                            </div>
+                            <ul class="schema-col-list">
+                                <li>course_id (PK)</li>
+                                <li>university_id (FK)</li>
+                                <li>course_title</li>
+                                <li>field_of_study</li>
+                                <li>date_published</li>
+                                <li>date_last_updated</li>
+                            </ul>
+                        </div>
+
+                        <div class="card card-pad">
+                            <div class="schema-table-header">
+                                <h2>enrollment</h2>
+                                <span id="schema-count-enrollment" class="schema-row-count">0 rows</span>
+                            </div>
+                            <ul class="schema-col-list">
+                                <li>enrollment_id (PK)</li>
+                                <li>user_id (FK)</li>
+                                <li>course_id (FK)</li>
+                                <li>completion_status</li>
+                                <li>date_enrolled</li>
+                                <li>date_last_active</li>
+                                <li>date_complete</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- USERS -->
+                <section id="sec-users" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+                    <div class="page-header">
+                        <div>
+                            <p class="eyebrow">Records</p>
+                            <h1>Users</h1>
+                        </div>
+                        <button type="button" id="open-add-user-btn" class="btn btn-primary">+ Add User</button>
+                    </div>
+
+                    <p id="user-status-message" class="status-msg" style="margin:0"></p>
+
+                    <div class="grid-2">
+                        <div class="card card-pad">
+                            <h2 style="margin-bottom:10px">Filter Users</h2>
+                            <form id="user-filter-form" class="inline-form">
+                                <div class="field-group">
+                                    <label class="field-label" for="filter-month">Month</label>
+                                    <select id="filter-month" class="field">
+                                        <option value="">All Months</option>
+                                        <option value="1">January</option>
+                                        <option value="2">February</option>
+                                        <option value="3">March</option>
+                                        <option value="4">April</option>
+                                        <option value="5">May</option>
+                                        <option value="6">June</option>
+                                        <option value="7">July</option>
+                                        <option value="8">August</option>
+                                        <option value="9">September</option>
+                                        <option value="10">October</option>
+                                        <option value="11">November</option>
+                                        <option value="12">December</option>
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label" for="filter-year">Year</label>
+                                    <select id="filter-year" class="field">
+                                        <option value="">All Years</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn">Filter</button>
+                                <button type="button" id="reset-filter-btn" class="btn">Reset</button>
+                            </form>
+                        </div>
+
+                        <div class="card card-pad">
+                            <h2 style="margin-bottom:10px">Lookup User by ID</h2>
+                            <form id="user-search-form" class="inline-form">
+                                <div class="field-group">
+                                    <label class="field-label" for="search-user-id">User ID</label>
+                                    <input type="number" id="search-user-id" class="field" required />
+                                </div>
+                                <button type="submit" class="btn">Lookup</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>First Name</th>
+                                        <th>Last Name</th>
+                                        <th>Date Registered</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="user-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- HOST UNIVERSITIES -->
+                <section id="sec-unis" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+                    <div class="page-header">
+                        <div>
+                            <p class="eyebrow">Records</p>
+                            <h1>Host Universities</h1>
+                        </div>
+                        <button type="button" id="open-add-uni-btn" class="btn btn-primary">+ Add University</button>
+                    </div>
+
+                    <p id="uni-status-message" class="status-msg" style="margin:0"></p>
+
+                    <div class="grid-2">
+                        <div class="card card-pad">
+                            <h2 style="margin-bottom:10px">Filter Universities</h2>
+                            <form id="uni-filter-form" class="inline-form">
+                                <div class="field-group">
+                                    <label class="field-label" for="filter-municipality">Municipality</label>
+                                    <select id="filter-municipality" class="field">
+                                        <option value="">All Municipalities</option>
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label" for="filter-region">Region</label>
+                                    <select id="filter-region" class="field">
+                                        <option value="">All Regions</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn">Filter</button>
+                                <button type="button" id="reset-uni-filter-btn" class="btn">Reset</button>
+                            </form>
+                        </div>
+
+                        <div class="card card-pad">
+                            <h2 style="margin-bottom:10px">Lookup University by ID</h2>
+                            <form id="uni-search-form" class="inline-form">
+                                <div class="field-group">
+                                    <label class="field-label" for="search-uni-id">University ID</label>
+                                    <input type="text" id="search-uni-id" class="field" required />
+                                </div>
+                                <button type="submit" class="btn">Lookup</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Uni ID</th>
+                                        <th>University Name</th>
+                                        <th>Municipality</th>
+                                        <th>Region</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="uni-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- COURSE OFFERINGS -->
+                <section id="sec-courses" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+                    <div class="page-header">
+                        <div>
+                            <p class="eyebrow">Records</p>
+                            <h1>Course Offerings</h1>
+                        </div>
+                        <button type="button" id="open-add-course-btn" class="btn btn-primary">+ Add Course</button>
+                    </div>
+
+                    <p id="course-status-message" class="status-msg" style="margin:0"></p>
+
+                    <div class="grid-2">
+                        <div class="card card-pad">
+                            <h2 style="margin-bottom:10px">Filter Courses</h2>
+                            <form id="course-filter-form" class="inline-form">
+                                <div class="field-group">
+                                    <label class="field-label" for="filter-field-of-study">Field of Study</label>
+                                    <select id="filter-field-of-study" class="field">
+                                        <option value="">All Fields of Study</option>
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label" for="filter-university-id">University</label>
+                                    <select id="filter-university-id" class="field">
+                                        <option value="">All Universities</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn">Filter</button>
+                                <button type="button" id="reset-course-filter-btn" class="btn">Reset</button>
+                            </form>
+                        </div>
+
+                        <div class="card card-pad">
+                            <h2 style="margin-bottom:10px">Lookup Course by ID</h2>
+                            <form id="course-search-form" class="inline-form">
+                                <div class="field-group">
+                                    <label class="field-label" for="search-course-id">Course ID</label>
+                                    <input type="number" id="search-course-id" class="field" required />
+                                </div>
+                                <button type="submit" class="btn">Lookup</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Course Title</th>
+                                        <th>Field of Study</th>
+                                        <th>University</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="course-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ENROLLMENTS -->
+                <section id="sec-enrolls" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+                    <div class="page-header">
+                        <div>
+                            <p class="eyebrow">Records</p>
+                            <h1>Enrollments</h1>
+                        </div>
+                    </div>
+
+                    <div class="card card-pad">
+                        <h2 style="margin-bottom:10px">Add Enrollment / Update Status</h2>
+                        <form id="enroll-form" class="inline-form">
+                            <input type="hidden" id="edit-enroll-mode" />
+                            <div class="field-group">
+                                <label class="field-label" for="enroll-user-id">User *</label>
+                                <select id="enroll-user-id" class="field" required>
+                                    <option value="">Select User</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="enroll-course-id">Course *</label>
+                                <select id="enroll-course-id" class="field" required>
+                                    <option value="">Select Course</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="enroll-status">Status *</label>
+                                <select id="enroll-status" class="field" required>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Completed">Completed</option>
+                                    <option value="Dropped">Dropped</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save Enrollment</button>
+                            <button type="button" id="cancel-enroll-edit-btn" class="btn">Cancel</button>
+                        </form>
+                        <p id="enroll-status-message" class="status-msg"></p>
+                    </div>
+
+                    <div class="card card-pad">
+                        <h2 style="margin-bottom:10px">Filter Enrollments</h2>
+                        <form id="enroll-filter-form" class="inline-form">
+                            <div class="field-group">
+                                <label class="field-label" for="filter-enroll-user-id">User</label>
+                                <select id="filter-enroll-user-id" class="field">
+                                    <option value="">All Users</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="filter-enroll-status">Status</label>
+                                <select id="filter-enroll-status" class="field">
+                                    <option value="">All Statuses</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Completed">Completed</option>
+                                    <option value="Dropped">Dropped</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn">Filter</button>
+                            <button type="button" id="reset-enroll-filter-btn" class="btn">Reset</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Enroll ID</th>
+                                        <th>User ID</th>
+                                        <th>Course ID</th>
+                                        <th>Status</th>
+                                        <th>Enrolled</th>
+                                        <th>Last Active</th>
+                                        <th>Completed</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="enroll-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ADD / EDIT USER SIDEBAR DRAWER (Date Registered is not editable) -->
+    <div id="user-drawer-backdrop" class="drawer-backdrop hidden"></div>
+    <aside id="user-drawer" class="drawer-panel hidden">
+        <div class="drawer-header">
+            <h2 id="user-drawer-title">Add User</h2>
+            <button type="button" id="close-user-drawer-btn" class="btn">Close</button>
         </div>
-      </div>
+        <form id="user-form" class="inline-form">
+            <input type="hidden" id="edit-user-id" />
+            <div class="field-group">
+                <label class="field-label" for="first-name">First Name *</label>
+                <input type="text" id="first-name" class="field" required />
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="last-name">Last Name *</label>
+                <input type="text" id="last-name" class="field" required />
+            </div>
+            <div style="display:flex;gap:10px;margin-top:4px">
+                <button type="submit" class="btn btn-primary" style="flex:1">Save User</button>
+                <button type="button" id="cancel-edit-btn" class="btn">Cancel</button>
+            </div>
+        </form>
+    </aside>
 
-      <div class="nav-group">
-        <p class="nav-heading">Overview</p>
-        <button type="button" class="nav-btn active" data-section="reports"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Reports</span></button>
-        <button type="button" class="nav-btn" data-section="schema"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Database Schema</span></button>
-      </div>
-
-      <div class="nav-group">
-        <p class="nav-heading">Records</p>
-        <button type="button" class="nav-btn" data-section="users"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Users</span></button>
-        <button type="button" class="nav-btn" data-section="unis"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Host Universities</span></button>
-        <button type="button" class="nav-btn" data-section="courses"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Course Offerings</span></button>
-        <button type="button" class="nav-btn" data-section="enrolls"><span class="ix" aria-hidden="true"></span><span class="label" style="flex:1">Enrollments</span></button>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="avatar" aria-hidden="true">AD</div>
-        <div>
-          <div style="font-weight:600;font-size:13px">Administrator</div>
-          <div style="font-size:12px;color:#BDB8AA">Admin · Full access</div>
+    <!-- ADD / EDIT UNIVERSITY SIDEBAR DRAWER -->
+    <div id="uni-drawer-backdrop" class="drawer-backdrop hidden"></div>
+    <aside id="uni-drawer" class="drawer-panel hidden">
+        <div class="drawer-header">
+            <h2 id="uni-drawer-title">Add University</h2>
+            <button type="button" id="close-uni-drawer-btn" class="btn">Close</button>
         </div>
-      </div>
-    </nav>
-
-    <main class="main">
-      <div class="container">
-        <!-- REPORTS (REPLACING DASHBOARD) -->
-        <section id="sec-reports" style="display:flex;flex-direction:column;gap:18px">
-          <div class="page-header">
-            <div>
-              <p class="eyebrow">Reports</p>
-              <h1 id="report-heading" style="font-size:32px;margin-top:2px">Course Completion Report</h1>
+        <form id="uni-form" class="inline-form">
+            <input type="hidden" id="edit-uni-id" />
+            <div class="field-group">
+                <label class="field-label" for="university-id">University ID *</label>
+                <input type="text" id="university-id" maxlength="6" class="field" required />
             </div>
-          </div>
+            <div class="field-group">
+                <label class="field-label" for="university-name">University Name *</label>
+                <input type="text" id="university-name" class="field" required />
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="municipality">Municipality *</label>
+                <input type="text" id="municipality" class="field" required />
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="region">Region *</label>
+                <input type="text" id="region" class="field" required />
+            </div>
+            <div style="display:flex;gap:10px;margin-top:4px">
+                <button type="submit" class="btn btn-primary" style="flex:1">Save University</button>
+                <button type="button" id="cancel-uni-edit-btn" class="btn">Cancel</button>
+            </div>
+        </form>
+    </aside>
 
-          <div class="report-tabs" role="tablist" aria-label="Report Types">
-            <button type="button" class="report-tab-btn active" data-report-tab="completion">Course Completion</button>
-            <button type="button" class="report-tab-btn" data-report-tab="demographic">Provider Demographics</button>
-            <button type="button" class="report-tab-btn" data-report-tab="benchmark">University Benchmarking</button>
-            <button type="button" class="report-tab-btn" data-report-tab="trend">Topic Trends</button>
-          </div>
-
-          <div class="card card-pad">
-            <form id="report-generator-form" class="inline-form">
-              <div class="field-group" style="max-width:210px">
-                <label class="field-label" for="report-year">Year</label>
-                <select id="report-year" class="field" required></select>
-              </div>
-              <div class="field-group hidden" id="report-month-group" style="max-width:210px">
-                <label class="field-label" for="report-month">Month</label>
-                <select id="report-month" class="field">
-                  <option value="1">January</option><option value="2">February</option>
-                  <option value="3">March</option><option value="4">April</option>
-                  <option value="5">May</option><option value="6">June</option>
-                  <option value="7">July</option><option value="8">August</option>
-                  <option value="9">September</option><option value="10">October</option>
-                  <option value="11">November</option><option value="12">December</option>
+    <!-- ADD / EDIT COURSE SIDEBAR DRAWER -->
+    <div id="course-drawer-backdrop" class="drawer-backdrop hidden"></div>
+    <aside id="course-drawer" class="drawer-panel hidden">
+        <div class="drawer-header">
+            <h2 id="course-drawer-title">Add Course</h2>
+            <button type="button" id="close-course-drawer-btn" class="btn">Close</button>
+        </div>
+        <form id="course-form" class="inline-form">
+            <input type="hidden" id="edit-course-id" />
+            <div class="field-group">
+                <label class="field-label" for="course-title">Course Title *</label>
+                <input type="text" id="course-title" class="field" required />
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="field-of-study">Field of Study *</label>
+                <input type="text" id="field-of-study" class="field" required />
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="course-university-id">Host University *</label>
+                <select id="course-university-id" class="field" required>
+                    <option value="">Select University</option>
                 </select>
-              </div>
-              <button type="submit" class="btn btn-primary">Run Report</button>
-            </form>
-            <p id="report-status-message" class="status-msg"></p>
-          </div>
-
-          <div id="report-summary-cards" class="summary-grid-3"></div>
-
-          <div class="card">
-            <div class="card-pad" style="border-bottom:1px solid var(--border-soft)">
-              <h2 id="report-results-title">Results</h2>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr id="report-thead"></tr></thead>
-                <tbody id="report-tbody">
-                  <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted)">Select parameters and click Run Report.</td></tr>
-                </tbody>
-              </table>
+            <div style="display:flex;gap:10px;margin-top:4px">
+                <button type="submit" class="btn btn-primary" style="flex:1">Save Course</button>
+                <button type="button" id="cancel-course-edit-btn" class="btn">Cancel</button>
             </div>
-          </div>
-        </section>
+        </form>
+    </aside>
 
-        <!-- SCHEMA -->
-        <section id="sec-schema" class="hidden" style="display:flex;flex-direction:column;gap:18px">
-          <div class="page-header">
-            <div>
-              <h1>Database schema</h1>
-            </div>
-          </div>
+    <script>
+        // grab the sections and switch between them when nav buttons get clicked
+        const SECTIONS = ["reports", "schema", "users", "unis", "courses", "enrolls"];
 
-          <div class="card card-pad">
-            <h2>Entity Relationships</h2>
-            <div class="schema-rel-lines">
-              <div><strong>university (1) -&gt; course (N)</strong> via university_id</div>
-              <div><strong>user (1) -&gt; enrollment (N)</strong> via user_id</div>
-              <div><strong>course (1) -&gt; enrollment (N)</strong> via course_id</div>
-            </div>
-          </div>
+        async function refreshSchemaRowCounts() {
+            const endpoints = [{
+                    key: "user",
+                    url: "/api/users/"
+                },
+                {
+                    key: "university",
+                    url: "/api/universities/"
+                },
+                {
+                    key: "course",
+                    url: "/api/courses/"
+                },
+                {
+                    key: "enrollment",
+                    url: "/api/enrollments/"
+                }
+            ];
 
-          <div class="schema-grid">
-            <div class="card card-pad">
-              <div class="schema-table-header">
-                <h2>user</h2>
-                <span id="schema-count-user" class="schema-row-count">0 rows</span>
-              </div>
-              <ul class="schema-col-list">
-                <li>user_id (PK)</li>
-                <li>first_name</li>
-                <li>last_name</li>
-                <li>date_registered</li>
-              </ul>
-            </div>
+            await Promise.all(
+                endpoints.map(async ({
+                    key,
+                    url
+                }) => {
+                    const el = document.getElementById(`schema-count-${key}`);
+                    if (!el) return;
+                    try {
+                        const res = await fetch(url);
+                        const data = await res.json();
+                        const count = res.ok && Array.isArray(data) ? data.length : 0;
+                        el.textContent = `${count} rows`;
+                    } catch (err) {
+                        el.textContent = "0 rows";
+                    }
+                })
+            );
+        }
 
-            <div class="card card-pad">
-              <div class="schema-table-header">
-                <h2>university</h2>
-                <span id="schema-count-university" class="schema-row-count">0 rows</span>
-              </div>
-              <ul class="schema-col-list">
-                <li>university_id (PK)</li>
-                <li>university_name</li>
-                <li>municipality</li>
-                <li>region</li>
-              </ul>
-            </div>
+        function showSection(name) {
+            if (!SECTIONS.includes(name)) return;
+            SECTIONS.forEach((sec) => {
+                document.getElementById(`sec-${sec}`).classList.toggle("hidden", sec !== name);
+            });
+            document.querySelectorAll(".nav-btn").forEach((btn) => {
+                btn.classList.toggle("active", btn.dataset.section === name);
+            });
+            if (name === "schema") {
+                refreshSchemaRowCounts();
+            }
+            if (name === "reports" && typeof runActiveReport === "function") {
+                runActiveReport();
+            }
+        }
 
-            <div class="card card-pad">
-              <div class="schema-table-header">
-                <h2>course</h2>
-                <span id="schema-count-course" class="schema-row-count">0 rows</span>
-              </div>
-              <ul class="schema-col-list">
-                <li>course_id (PK)</li>
-                <li>university_id (FK)</li>
-                <li>course_title</li>
-                <li>field_of_study</li>
-                <li>date_published</li>
-                <li>date_last_updated</li>
-              </ul>
-            </div>
+        document.querySelectorAll(".nav-btn[data-section]").forEach((btn) => {
+            btn.addEventListener("click", () => showSection(btn.dataset.section));
+        });
+    </script>
 
-            <div class="card card-pad">
-              <div class="schema-table-header">
-                <h2>enrollment</h2>
-                <span id="schema-count-enrollment" class="schema-row-count">0 rows</span>
-              </div>
-              <ul class="schema-col-list">
-                <li>enrollment_id (PK)</li>
-                <li>user_id (FK)</li>
-                <li>course_id (FK)</li>
-                <li>completion_status</li>
-                <li>date_enrolled</li>
-                <li>date_last_active</li>
-                <li>date_complete</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <!-- USERS -->
-        <section id="sec-users" class="hidden" style="display:flex;flex-direction:column;gap:16px">
-          <div class="page-header">
-            <div>
-              <p class="eyebrow">Records</p>
-              <h1>Users</h1>
-            </div>
-            <button type="button" id="open-add-user-btn" class="btn btn-primary">+ Add User</button>
-          </div>
-
-          <p id="user-status-message" class="status-msg" style="margin:0"></p>
-
-          <div class="grid-2">
-            <div class="card card-pad">
-              <h2 style="margin-bottom:10px">Filter Users</h2>
-              <form id="user-filter-form" class="inline-form">
-                <div class="field-group">
-                  <label class="field-label" for="filter-month">Month</label>
-                  <select id="filter-month" class="field">
-                    <option value="">All Months</option>
-                    <option value="1">January</option><option value="2">February</option>
-                    <option value="3">March</option><option value="4">April</option>
-                    <option value="5">May</option><option value="6">June</option>
-                    <option value="7">July</option><option value="8">August</option>
-                    <option value="9">September</option><option value="10">October</option>
-                    <option value="11">November</option><option value="12">December</option>
-                  </select>
-                </div>
-                <div class="field-group">
-                  <label class="field-label" for="filter-year">Year</label>
-                  <select id="filter-year" class="field">
-                    <option value="">All Years</option>
-                  </select>
-                </div>
-                <button type="submit" class="btn">Filter</button>
-                <button type="button" id="reset-filter-btn" class="btn">Reset</button>
-              </form>
-            </div>
-
-            <div class="card card-pad">
-              <h2 style="margin-bottom:10px">Lookup User by ID</h2>
-              <form id="user-search-form" class="inline-form">
-                <div class="field-group">
-                  <label class="field-label" for="search-user-id">User ID</label>
-                  <input type="number" id="search-user-id" class="field" required />
-                </div>
-                <button type="submit" class="btn">Lookup</button>
-              </form>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>First Name</th>
-                    <th>Last Name</th>
-                    <th>Date Registered</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="user-table-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- HOST UNIVERSITIES -->
-        <section id="sec-unis" class="hidden" style="display:flex;flex-direction:column;gap:16px">
-          <div class="page-header">
-            <div>
-              <p class="eyebrow">Records</p>
-              <h1>Host Universities</h1>
-            </div>
-            <button type="button" id="open-add-uni-btn" class="btn btn-primary">+ Add University</button>
-          </div>
-
-          <p id="uni-status-message" class="status-msg" style="margin:0"></p>
-
-          <div class="grid-2">
-            <div class="card card-pad">
-              <h2 style="margin-bottom:10px">Filter Universities</h2>
-              <form id="uni-filter-form" class="inline-form">
-                <div class="field-group">
-                  <label class="field-label" for="filter-municipality">Municipality</label>
-                  <select id="filter-municipality" class="field">
-                    <option value="">All Municipalities</option>
-                  </select>
-                </div>
-                <div class="field-group">
-                  <label class="field-label" for="filter-region">Region</label>
-                  <select id="filter-region" class="field">
-                    <option value="">All Regions</option>
-                  </select>
-                </div>
-                <button type="submit" class="btn">Filter</button>
-                <button type="button" id="reset-uni-filter-btn" class="btn">Reset</button>
-              </form>
-            </div>
-
-            <div class="card card-pad">
-              <h2 style="margin-bottom:10px">Lookup University by ID</h2>
-              <form id="uni-search-form" class="inline-form">
-                <div class="field-group">
-                  <label class="field-label" for="search-uni-id">University ID</label>
-                  <input type="text" id="search-uni-id" class="field" required />
-                </div>
-                <button type="submit" class="btn">Lookup</button>
-              </form>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Uni ID</th>
-                    <th>University Name</th>
-                    <th>Municipality</th>
-                    <th>Region</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="uni-table-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- COURSE OFFERINGS -->
-        <section id="sec-courses" class="hidden" style="display:flex;flex-direction:column;gap:16px">
-          <div class="page-header">
-            <div>
-              <p class="eyebrow">Records</p>
-              <h1>Course Offerings</h1>
-            </div>
-            <button type="button" id="open-add-course-btn" class="btn btn-primary">+ Add Course</button>
-          </div>
-
-          <p id="course-status-message" class="status-msg" style="margin:0"></p>
-
-          <div class="grid-2">
-            <div class="card card-pad">
-              <h2 style="margin-bottom:10px">Filter Courses</h2>
-              <form id="course-filter-form" class="inline-form">
-                <div class="field-group">
-                  <label class="field-label" for="filter-field-of-study">Field of Study</label>
-                  <select id="filter-field-of-study" class="field">
-                    <option value="">All Fields of Study</option>
-                  </select>
-                </div>
-                <div class="field-group">
-                  <label class="field-label" for="filter-university-id">University</label>
-                  <select id="filter-university-id" class="field">
-                    <option value="">All Universities</option>
-                  </select>
-                </div>
-                <button type="submit" class="btn">Filter</button>
-                <button type="button" id="reset-course-filter-btn" class="btn">Reset</button>
-              </form>
-            </div>
-
-            <div class="card card-pad">
-              <h2 style="margin-bottom:10px">Lookup Course by ID</h2>
-              <form id="course-search-form" class="inline-form">
-                <div class="field-group">
-                  <label class="field-label" for="search-course-id">Course ID</label>
-                  <input type="number" id="search-course-id" class="field" required />
-                </div>
-                <button type="submit" class="btn">Lookup</button>
-              </form>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Course Title</th>
-                    <th>Field of Study</th>
-                    <th>University</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="course-table-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ENROLLMENTS -->
-        <section id="sec-enrolls" class="hidden" style="display:flex;flex-direction:column;gap:16px">
-          <div class="page-header">
-            <div>
-              <p class="eyebrow">Records</p>
-              <h1>Enrollments</h1>
-            </div>
-          </div>
-
-          <div class="card card-pad">
-            <h2 style="margin-bottom:10px">Add Enrollment / Update Status</h2>
-            <form id="enroll-form" class="inline-form">
-              <input type="hidden" id="edit-enroll-mode" />
-              <div class="field-group">
-                <label class="field-label" for="enroll-user-id">User *</label>
-                <select id="enroll-user-id" class="field" required>
-                  <option value="">Select User</option>
-                </select>
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="enroll-course-id">Course *</label>
-                <select id="enroll-course-id" class="field" required>
-                  <option value="">Select Course</option>
-                </select>
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="enroll-status">Status *</label>
-                <select id="enroll-status" class="field" required>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Dropped">Dropped</option>
-                </select>
-              </div>
-              <button type="submit" class="btn btn-primary">Save Enrollment</button>
-              <button type="button" id="cancel-enroll-edit-btn" class="btn">Cancel</button>
-            </form>
-            <p id="enroll-status-message" class="status-msg"></p>
-          </div>
-
-          <div class="card card-pad">
-            <h2 style="margin-bottom:10px">Filter Enrollments</h2>
-            <form id="enroll-filter-form" class="inline-form">
-              <div class="field-group">
-                <label class="field-label" for="filter-enroll-user-id">User</label>
-                <select id="filter-enroll-user-id" class="field">
-                  <option value="">All Users</option>
-                </select>
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="filter-enroll-status">Status</label>
-                <select id="filter-enroll-status" class="field">
-                  <option value="">All Statuses</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Dropped">Dropped</option>
-                </select>
-              </div>
-              <button type="submit" class="btn">Filter</button>
-              <button type="button" id="reset-enroll-filter-btn" class="btn">Reset</button>
-            </form>
-          </div>
-
-          <div class="card">
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Enroll ID</th>
-                    <th>User ID</th>
-                    <th>Course ID</th>
-                    <th>Status</th>
-                    <th>Enrolled</th>
-                    <th>Last Active</th>
-                    <th>Completed</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="enroll-table-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      </div>
-    </main>
-  </div>
-
-  <!-- ADD / EDIT USER SIDEBAR DRAWER (Date Registered is not editable) -->
-  <div id="user-drawer-backdrop" class="drawer-backdrop hidden"></div>
-  <aside id="user-drawer" class="drawer-panel hidden" aria-label="Add or Edit User">
-    <div class="drawer-header">
-      <h2 id="user-drawer-title">Add User</h2>
-      <button type="button" id="close-user-drawer-btn" class="btn">Close</button>
-    </div>
-    <form id="user-form" class="inline-form">
-      <input type="hidden" id="edit-user-id" />
-      <div class="field-group">
-        <label class="field-label" for="first-name">First Name *</label>
-        <input type="text" id="first-name" class="field" required />
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="last-name">Last Name *</label>
-        <input type="text" id="last-name" class="field" required />
-      </div>
-      <div style="display:flex;gap:10px;margin-top:4px">
-        <button type="submit" class="btn btn-primary" style="flex:1">Save User</button>
-        <button type="button" id="cancel-edit-btn" class="btn">Cancel</button>
-      </div>
-    </form>
-  </aside>
-
-  <!-- ADD / EDIT UNIVERSITY SIDEBAR DRAWER -->
-  <div id="uni-drawer-backdrop" class="drawer-backdrop hidden"></div>
-  <aside id="uni-drawer" class="drawer-panel hidden" aria-label="Add or Edit University">
-    <div class="drawer-header">
-      <h2 id="uni-drawer-title">Add University</h2>
-      <button type="button" id="close-uni-drawer-btn" class="btn">Close</button>
-    </div>
-    <form id="uni-form" class="inline-form">
-      <input type="hidden" id="edit-uni-id" />
-      <div class="field-group">
-        <label class="field-label" for="university-id">University ID *</label>
-        <input type="text" id="university-id" maxlength="6" class="field" required />
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="university-name">University Name *</label>
-        <input type="text" id="university-name" class="field" required />
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="municipality">Municipality *</label>
-        <input type="text" id="municipality" class="field" required />
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="region">Region *</label>
-        <input type="text" id="region" class="field" required />
-      </div>
-      <div style="display:flex;gap:10px;margin-top:4px">
-        <button type="submit" class="btn btn-primary" style="flex:1">Save University</button>
-        <button type="button" id="cancel-uni-edit-btn" class="btn">Cancel</button>
-      </div>
-    </form>
-  </aside>
-
-  <!-- ADD / EDIT COURSE SIDEBAR DRAWER -->
-  <div id="course-drawer-backdrop" class="drawer-backdrop hidden"></div>
-  <aside id="course-drawer" class="drawer-panel hidden" aria-label="Add or Edit Course">
-    <div class="drawer-header">
-      <h2 id="course-drawer-title">Add Course</h2>
-      <button type="button" id="close-course-drawer-btn" class="btn">Close</button>
-    </div>
-    <form id="course-form" class="inline-form">
-      <input type="hidden" id="edit-course-id" />
-      <div class="field-group">
-        <label class="field-label" for="course-title">Course Title *</label>
-        <input type="text" id="course-title" class="field" required />
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="field-of-study">Field of Study *</label>
-        <input type="text" id="field-of-study" class="field" required />
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="course-university-id">Host University *</label>
-        <select id="course-university-id" class="field" required>
-          <option value="">Select University</option>
-        </select>
-      </div>
-      <div style="display:flex;gap:10px;margin-top:4px">
-        <button type="submit" class="btn btn-primary" style="flex:1">Save Course</button>
-        <button type="button" id="cancel-course-edit-btn" class="btn">Cancel</button>
-      </div>
-    </form>
-  </aside>
-
-  <script>
-    const SECTIONS = ["reports", "schema", "users", "unis", "courses", "enrolls"];
-
-    async function refreshSchemaRowCounts() {
-      const endpoints = [
-        { key: "user", url: "/api/users/" },
-        { key: "university", url: "/api/universities/" },
-        { key: "course", url: "/api/courses/" },
-        { key: "enrollment", url: "/api/enrollments/" }
-      ];
-
-      await Promise.all(
-        endpoints.map(async ({ key, url }) => {
-          const el = document.getElementById(`schema-count-${key}`);
-          if (!el) return;
-          try {
-            const res = await fetch(url);
-            const data = await res.json();
-            const count = res.ok && Array.isArray(data) ? data.length : 0;
-            el.textContent = `${count} rows`;
-          } catch (_) {
-            el.textContent = "0 rows";
-          }
-        })
-      );
-    }
-
-    function showSection(name) {
-      if (!SECTIONS.includes(name)) return;
-      SECTIONS.forEach((sec) => {
-        document.getElementById(`sec-${sec}`).classList.toggle("hidden", sec !== name);
-      });
-      document.querySelectorAll(".nav-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.section === name);
-      });
-      if (name === "schema") {
-        refreshSchemaRowCounts();
-      }
-      if (name === "reports" && typeof runActiveReport === "function") {
-        runActiveReport();
-      }
-    }
-
-    document.querySelectorAll(".nav-btn[data-section]").forEach((btn) => {
-      btn.addEventListener("click", () => showSection(btn.dataset.section));
-    });
-  </script>
-
-  <script src="./reports.js"></script>
-  <script src="./user.js"></script>
-  <script src="./uni.js"></script>
-  <script src="./course.js"></script>
-  <script src="./enroll.js"></script>
+    <script src="./reports.js"></script>
+    <script src="./user.js"></script>
+    <script src="./uni.js"></script>
+    <script src="./course.js"></script>
+    <script src="./enroll.js"></script>
 </body>
+
 </html>
